@@ -2,6 +2,47 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-11-17 · Laboratorio: nueva sección "Home" que arma la página completa + cards de fotos resueltas
+
+- **Pedido**: "avancemos con la siguiente, pero no armemos todo tan
+  separado, podemos hacer una home en una sección nueva del laboratorio
+  para verla completa y armada de a poco" — en vez de ir sumando bloques
+  sueltos a "Prototipos" (donde habían quedado el de "¿Cómo funciona?" y
+  el de Ranking, entradas de más abajo), se crea una sección nueva en el
+  laboratorio ("Home", `lab/sections/HomeSection.jsx`, registrada en
+  `Lab.jsx`) que arma la página de Home REAL completa, de punta a punta,
+  mezclando los bloques ya resueltos (vidrio oscuro) con los que todavía
+  no (se muestran con su estilo real actual — `home.css`, sin tocar — y
+  una etiqueta "PENDIENTE" con borde punteado, para que se note el
+  contraste en el mismo scroll). Los bloques "¿Cómo funciona?" y Ranking
+  se mudan de "Prototipos" a esta sección nueva (ya no están duplicados).
+- **De paso, se resuelve el bloque que faltaba**: las 3 cards de fotos
+  (Pilotos/Circuitos/Escuderías) — nuevo `PhotoCardsPrototype.jsx` +
+  `photoCards.css` (prefijo `hpc-`). A diferencia de los bloques
+  anteriores, acá el problema no era el color (ya eran foto + overlay
+  oscuro, mismo recurso que el banner) sino el MARCO: los 3 tiles iban
+  pegados uno al lado del otro, sin esquinas redondeadas ni separación.
+  Mismo contenido/estructura interna (título arriba con degradé,
+  subtítulo centrado, CTA abajo) y mismas fotos reales
+  (`getImageUrl("pilotos.webp"...)`, etc.) — solo se suma el marco que
+  le faltaba: radio 14px, borde sutil, separación entre las 3.
+- **Bug encontrado armando el CSS del marco nuevo**: al portar las
+  reglas responsive del `.info-card` real (desktop reposiciona título/
+  subtítulo/CTA con `position`/`inset` independientes), se agregó
+  `right: auto; bottom: auto` junto a `inset: 0` en el CTA — pero
+  `inset:0` YA pisa el `right`/`bottom` de la regla base; sumarle
+  `auto` encima anulaba el propio `inset:0` (quedaba un box chico
+  pegado arriba a la izquierda en vez de ocupar toda la card). Fix:
+  sacar esas dos líneas de más. También faltaba resetear
+  `justify-content` a `flex-start` en el content wrapper a partir de
+  tablet (quedaba en `flex-end`, heredado de mobile, y el título caía
+  al fondo en vez de quedar arriba). Encontrado inspeccionando
+  `getBoundingClientRect()` de cada pieza, no a simple vista.
+- Probado en el navegador: título arriba, subtítulo centrado, CTA abajo
+  centrado — posiciones confirmadas con `getBoundingClientRect()` antes
+  y después del fix. `npm run build` limpio, `grep "hpc-\|hpv-\|hiw-\|rkp-"
+  front/dist` vacío.
+
 ## 2026-11-17 · Laboratorio: Home, "¿Cómo funciona?" sin el corte a blanco
 
 - **Pedido**: "cómo rediseñarías la home, teniendo en cuenta el banner y

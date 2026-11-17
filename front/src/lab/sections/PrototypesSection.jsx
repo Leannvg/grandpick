@@ -1,7 +1,5 @@
 import GpHeroPrototype from "./GpHeroPrototype.jsx";
 import PredictionCardsPrototype from "./PredictionCardsPrototype.jsx";
-import RankingPrototype from "./RankingPrototype.jsx";
-import HowItWorksPrototype from "./HowItWorksPrototype.jsx";
 import australiaPhoto from "../assets/australia.jpg";
 import brasilPhoto from "../assets/brasil.jpg";
 import lasVegasPhoto from "../assets/lasvegas.jpg";
@@ -265,60 +263,12 @@ function PrototypesSection() {
         <PredictionCardsPrototype />
       </div>
 
-      <div className="lab-block">
-        <h2 className="lab-block-title">Ranking: podio + tabla con el vidrio oscuro nuevo</h2>
-        <p className="lab-prose" style={{ marginBottom: 14 }}>
-          Pedido: "¿cómo podríamos adaptar el diseño de tabla + podio para
-          que vaya acorde a este estilo más moderno?" (banner + cards de
-          predicción) — hoy el podio (<code>UserPodium.jsx</code>) es una
-          ilustración brillante a toda card (oro/plata/bronce a pleno) y la
-          tabla es blanca opaca con header celeste sólido y los primeros 3
-          puestos pintados de lleno. Dos cambios: (1) el podio reusa las
-          MISMAS ilustraciones reales (no se inventan nuevas) con un velo
-          oscuro encima — mismo recurso que ya usa el overlay de
-          legibilidad del banner sobre la foto del circuito; (2) la tabla
-          pasa a filas de vidrio (como <code>.pcp-card</code> del
-          prototipo de predicciones de arriba) y el highlight de los
-          primeros 3 puestos deja de pintar la fila entera para ser una
-          barra de acento angosta a la izquierda, mismo lenguaje que el
-          color de escudería en las cards de predicción. Mismos datos que
-          la captura real (<code>Ranking?mode=grand_prix</code>) para
-          comparar directo contra la versión actual. Confetti/brillo del
-          podio real no están en esta pasada a propósito (ya están hechos
-          y probados — si se aprueba el cambio de fondo, se suman
-          directo, sin rehacer nada).
-        </p>
-        <RankingPrototype />
-      </div>
-
-      <div className="lab-block">
-        <h2 className="lab-block-title">Home: "¿Cómo funciona?" sin el corte a blanco</h2>
-        <p className="lab-prose" style={{ marginBottom: 14 }}>
-          Pedido: "cómo rediseñarías la home, teniendo en cuenta el
-          banner y el tema de la tabla" — primer bloque de Home.jsx que
-          se revisa (de los 6 que tiene la página, arrancamos acá). Hoy
-          el texto de la izquierda ya es oscuro (<code>--color-body</code>,
-          el mismo tono de todo el sitio) pero corta de golpe a un bloque
-          BLANCO LISO a la derecha con los 3 círculos de ícono. Acá ya no
-          hay corte: las dos mitades comparten el mismo fondo oscuro, un
-          divisor sutil las separa en desktop en vez del límite de
-          color, y los círculos de ícono pasan de relleno sólido a chip
-          de vidrio con el ícono en celeste (<code>--color-login</code>).
-          Mismo copy/íconos reales de Home, solo cambia el fondo/chrome.
-        </p>
-        <HowItWorksPrototype />
-        <p className="lab-prose" style={{ marginTop: 14, opacity: .75 }}>
-          Pendiente, para una pasada aparte: las 3 cards de fotos
-          (Pilotos/Circuitos/Escuderías) debajo de este bloque en Home
-          real tampoco tienen el marco redondeado + borde que sí tiene
-          todo lo demás (GpHeroBanner, las cards de predicción, el podio
-          de Ranking) — hoy son 3 tiles de foto pegados uno al lado del
-          otro, sin esquinas ni separación (señalado al revisar la home
-          completa). El bloque "¿Sos nuevo?" más abajo en Home tiene el
-          mismo problema que este (blanco liso) y se resuelve con el
-          mismo criterio cuando le toque.
-        </p>
-      </div>
+      {/* Pedido: "no armemos todo tan separado, hagamos una home en una
+          sección nueva del laboratorio para verla completa" — los
+          prototipos de Ranking (podio+tabla) y de Home ("¿Cómo
+          funciona?", cards de fotos, etc.) se mudaron a su propia
+          sección "Home" (ver Lab.jsx + HomeSection.jsx), armada como la
+          página completa en vez de bloques sueltos acá. */}
     </div>
   );
 }

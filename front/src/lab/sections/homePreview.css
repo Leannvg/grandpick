@@ -1,0 +1,49 @@
+/* Chrome de la sección "Home" del laboratorio (ver HomeSection.jsx) —
+   solo el espaciado entre bloques y la etiqueta "PENDIENTE"; cada bloque
+   en sí trae su propio CSS (howItWorks.css, photoCards.css,
+   rankingPodium.css, o home.css real para lo que todavía no se tocó).
+   Prefijo hpv- (Home PreVista). */
+
+.hpv-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.hpv-block {
+  padding: 0 4px;
+}
+
+.hpv-ranking-title {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.hpv-pending {
+  position: relative;
+  border-radius: 14px;
+  outline: 2px dashed rgba(255, 193, 7, 0.5);
+  outline-offset: 6px;
+}
+
+.hpv-pending-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(255, 193, 7, 0.18);
+  color: #ffd54f;
+  border: 1px solid rgba(255, 193, 7, 0.4);
+  vertical-align: middle;
+}
+
+.hpv-pending-tag--floating {
+  position: absolute;
+  top: -12px;
+  left: 20px;
+  z-index: 1;
+}
