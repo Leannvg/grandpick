@@ -1,6 +1,7 @@
 import GpHeroPrototype from "./GpHeroPrototype.jsx";
 import PredictionCardsPrototype from "./PredictionCardsPrototype.jsx";
 import RankingPrototype from "./RankingPrototype.jsx";
+import HowItWorksPrototype from "./HowItWorksPrototype.jsx";
 import australiaPhoto from "../assets/australia.jpg";
 import brasilPhoto from "../assets/brasil.jpg";
 import lasVegasPhoto from "../assets/lasvegas.jpg";
@@ -288,6 +289,35 @@ function PrototypesSection() {
           directo, sin rehacer nada).
         </p>
         <RankingPrototype />
+      </div>
+
+      <div className="lab-block">
+        <h2 className="lab-block-title">Home: "¿Cómo funciona?" sin el corte a blanco</h2>
+        <p className="lab-prose" style={{ marginBottom: 14 }}>
+          Pedido: "cómo rediseñarías la home, teniendo en cuenta el
+          banner y el tema de la tabla" — primer bloque de Home.jsx que
+          se revisa (de los 6 que tiene la página, arrancamos acá). Hoy
+          el texto de la izquierda ya es oscuro (<code>--color-body</code>,
+          el mismo tono de todo el sitio) pero corta de golpe a un bloque
+          BLANCO LISO a la derecha con los 3 círculos de ícono. Acá ya no
+          hay corte: las dos mitades comparten el mismo fondo oscuro, un
+          divisor sutil las separa en desktop en vez del límite de
+          color, y los círculos de ícono pasan de relleno sólido a chip
+          de vidrio con el ícono en celeste (<code>--color-login</code>).
+          Mismo copy/íconos reales de Home, solo cambia el fondo/chrome.
+        </p>
+        <HowItWorksPrototype />
+        <p className="lab-prose" style={{ marginTop: 14, opacity: .75 }}>
+          Pendiente, para una pasada aparte: las 3 cards de fotos
+          (Pilotos/Circuitos/Escuderías) debajo de este bloque en Home
+          real tampoco tienen el marco redondeado + borde que sí tiene
+          todo lo demás (GpHeroBanner, las cards de predicción, el podio
+          de Ranking) — hoy son 3 tiles de foto pegados uno al lado del
+          otro, sin esquinas ni separación (señalado al revisar la home
+          completa). El bloque "¿Sos nuevo?" más abajo en Home tiene el
+          mismo problema que este (blanco liso) y se resuelve con el
+          mismo criterio cuando le toque.
+        </p>
       </div>
     </div>
   );

@@ -9,6 +9,12 @@
 // corta: fecha, título, 2-3 líneas de qué cambió y por qué.
 export const DESIGN_CHANGELOG = [
   {
+    date: "2026-11-17",
+    title: "Laboratorio: Home, \"¿Cómo funciona?\" sin el corte a blanco",
+    summary:
+      "Primer bloque de Home.jsx que se revisa para modernizar (hay 6 en total): el texto oscuro de la izquierda cortaba de golpe a un bloque blanco liso con los 3 íconos (Predecí/Acertá/Ganá). Ahora las dos mitades comparten el mismo fondo oscuro con un divisor sutil, y los círculos de ícono pasan a chip de vidrio con el ícono en celeste. Pendiente: las 3 cards de fotos (Pilotos/Circuitos/Escuderías) tampoco tienen el marco redondeado que sí tiene todo lo demás nuevo.",
+  },
+  {
     date: "2026-11-16",
     title: "Laboratorio: podio + tabla de Ranking con el vidrio oscuro nuevo",
     summary:

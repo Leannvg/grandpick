@@ -2,6 +2,37 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-11-17 · Laboratorio: Home, "¿Cómo funciona?" sin el corte a blanco
+
+- **Pedido**: "cómo rediseñarías la home, teniendo en cuenta el banner y
+  el tema de la tabla" — se relevaron los 6 bloques reales de
+  `Home.jsx`: banner (ya nuevo) → barra roja "Instalar App" (sólida,
+  intencional, no se toca) → "¿Cómo funciona?" (texto oscuro que corta
+  de golpe a un bloque BLANCO LISO con 3 íconos) → 3 cards de fotos
+  (Pilotos/Circuitos/Escuderías) → sección de ranking (mismo podio/tabla
+  viejo) → "¿Sos nuevo?" (otro bloque blanco liso). El usuario señaló
+  que las 3 cards de fotos TAMBIÉN tienen un problema que se había
+  pasado por alto: no tienen el marco redondeado + borde que sí tiene
+  todo lo demás nuevo (GpHeroBanner, cards de predicción, podio de
+  Ranking) — hoy son 3 tiles de foto pegados uno al lado del otro, sin
+  esquinas ni separación entre sí. Queda anotado para una pasada aparte.
+- **Se arranca por "¿Cómo funciona?"** (pedido explícito). Nuevo
+  prototipo (`lab/sections/HowItWorksPrototype.jsx` + `howItWorks.css`,
+  prefijo `hiw-`, mismo copy/íconos reales de `Home.jsx`): las dos
+  mitades (texto + íconos) comparten ahora el mismo fondo oscuro
+  (`--color-body`, el mismo tono de todo el sitio) en vez de cortar a
+  blanco — un divisor vertical sutil las separa en desktop en vez del
+  límite de color. Los 3 círculos de ícono pasan de relleno sólido a
+  chip de vidrio (mismo recurso que el resto del sitio nuevo) con el
+  ícono en `--color-login` (celeste) en vez de blanco plano.
+- La sección de ranking de Home comparte exactamente el mismo
+  `UserPodium`/`.ranking-table` que `Ranking.jsx` — cuando se apruebe
+  `RankingPrototype.jsx` (entradas de más abajo), aplica directo acá
+  también, sin trabajo extra.
+- Probado en el navegador: un solo panel oscuro continuo, sin corte,
+  divisor visible en desktop. `npm run build` limpio, `grep hiw-
+  front/dist` vacío.
+
 ## 2026-11-16 · Laboratorio: se saca el velo del podio de Ranking (ronda 3)
 
 - **Pedido**: "ajustar un poco más, no poner efectos a las imágenes
