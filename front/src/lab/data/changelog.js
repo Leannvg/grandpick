@@ -10,6 +10,12 @@
 export const DESIGN_CHANGELOG = [
   {
     date: "2026-11-17",
+    title: "Laboratorio: fix de ancho en \"Home\" + reorden de bloques propuesto",
+    summary:
+      "Las cards de fotos (Pilotos/Circuitos/Escuderías) quedaban encogidas al ancho del podio/tabla por un contenedor compartido mal puesto — ahora cada bloque maneja su propio ancho (fotos y banner full-bleed, cómo-funciona/ranking contenidos), igual que en producción. De paso, propuesta de reorden: contenido primero (cómo funciona, ranking, fotos), CTAs al final (instalar app, ¿sos nuevo?).",
+  },
+  {
+    date: "2026-11-17",
     title: "Laboratorio: nueva sección \"Home\" + cards de fotos resueltas",
     summary:
       "Nueva sección en el laboratorio (\"Home\") que arma la página completa de punta a punta en vez de bloques sueltos en \"Prototipos\" — mezcla lo ya resuelto (vidrio oscuro) con lo pendiente (se muestra con el estilo real actual + etiqueta PENDIENTE). De paso se resuelven las 3 cards de fotos (Pilotos/Circuitos/Escuderías): no tenían esquinas redondeadas ni separación entre sí, ahora sí, mismo contenido/fotos reales.",

@@ -4,16 +4,19 @@
    rankingPodium.css, o home.css real para lo que todavía no se tocó).
    Prefijo hpv- (Home PreVista). */
 
+/* Pedido: "queda muy rara la sección de pilotos/circuitos/escuderías,
+   es como que los 3 respetan el ancho del podio de abajo" — acá vivía
+   el bug: un único max-width:1100px envolviendo TODA la página, cuando
+   en Home.jsx real el ancho lo maneja cada bloque por separado (banner
+   y cards de fotos full-bleed, sin .container; cómo-funciona y ranking
+   SÍ usan .container). Ahora .hpv-page solo apila verticalmente — cada
+   bloque trae su propio ancho (ver HomeSection.jsx: los que necesitan
+   contenerse usan la clase real .container de Bootstrap, ya cargado en
+   el laboratorio). */
 .hpv-page {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.hpv-block {
-  padding: 0 4px;
 }
 
 .hpv-ranking-title {

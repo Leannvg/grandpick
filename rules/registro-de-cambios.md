@@ -2,6 +2,34 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-11-17 · Laboratorio: fix de ancho en la sección "Home" + reorden propuesto
+
+- **Pedido**: "queda muy rara la sección de pilotos, circuitos y
+  escuderías, es como que los 3 respetan el ancho del podio de abajo,
+  dar un diseño distinto que vaya acorde lo que queremos mostrar" — la
+  entrada de más abajo (mismo día) envolvía TODA la sección "Home" en un
+  único `.hpv-page { max-width: 1100px }`, así que el bloque de fotos
+  (full-bleed en Home.jsx real, sin `.container`) quedó encogido al
+  mismo ancho que el podio/tabla (que SÍ usan `.container` en el real).
+- Fix: `.hpv-page` deja de limitar ancho, solo apila los bloques
+  verticalmente — cada uno maneja su propio ancho igual que en
+  producción: banner y cards de fotos quedan full-bleed (sin wrapper);
+  "¿Cómo funciona?" y Ranking se envuelven en `.container` (la clase
+  real de Bootstrap, ya cargada en el laboratorio), consistente con cómo
+  Home.jsx real contiene esos dos bloques.
+- **De paso, pedido también**: "si deseas podés manejar el orden de las
+  secciones como mejor consideres para que un usuario pueda ver toda la
+  home" — se reordena (propuesta, no decidido): el orden real es banner
+  → instalar app → cómo funciona → fotos → ranking → sos nuevo; acá pasa
+  a banner → cómo funciona → ranking → fotos → instalar app → sos
+  nuevo — el contenido sustancioso primero, los CTAs secundarios
+  (instalar app, "¿sos nuevo?") al final, después de que el usuario ya
+  vio de qué se trata el sitio.
+- Probado en el navegador: fotos ahora ocupan todo el ancho (igual que
+  el banner), cómo-funciona/ranking quedan contenidos como antes. `npm
+  run build` limpio, grep de prefijos del laboratorio vacío en
+  `front/dist`.
+
 ## 2026-11-17 · Laboratorio: nueva sección "Home" que arma la página completa + cards de fotos resueltas
 
 - **Pedido**: "avancemos con la siguiente, pero no armemos todo tan

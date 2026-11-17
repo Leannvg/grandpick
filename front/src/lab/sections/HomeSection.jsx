@@ -15,15 +15,36 @@ import "./homePreview.css";
  * (vidrio oscuro nuevo) con lo que todavía no — así se ve de verdad cómo
  * queda la página en cada etapa, no piezas sueltas sin contexto.
  *
- * Los 6 bloques reales de Home.jsx, en orden, y su estado acá:
- * 1. Banner (GpHeroPrototype)               — YA nuevo en producción.
- * 2. Barra roja "Instalar App"              — sólida, intencional, no se toca.
- * 3. "¿Cómo funciona?" (HowItWorksPrototype) — resuelto.
- * 4. Cards de fotos (PhotoCardsPrototype)    — resuelto (esta pasada).
- * 5. Podio + tabla de Ranking (RankingPrototype) — resuelto.
- * 6. "¿Sos nuevo?"                           — PENDIENTE, se muestra con
- *    el estilo real actual (home.css, sin tocar) a propósito, para que
- *    se note el contraste contra lo ya resuelto y quede claro qué sigue.
+ * Pedido (ronda 2): "queda muy rara la sección de pilotos, circuitos y
+ * escuderías, es como que los 3 respetan el ancho del podio de abajo" —
+ * la primera versión envolvía TODA la página en un único contenedor
+ * `max-width:1100px` (`.hpv-page`), así que el bloque de fotos (que en
+ * Home.jsx real es full-bleed, de punta a punta, sin `.container`) quedó
+ * encogido al mismo ancho que el podio/tabla (que SÍ usan `.container`
+ * en el real). Fix: `.hpv-page` deja de limitar ancho — cada bloque
+ * maneja el suyo igual que en producción (banner y cards de fotos
+ * full-bleed; "cómo funciona" y ranking contenidos en `.container`,
+ * Bootstrap real, ya cargado en el laboratorio).
+ *
+ * Pedido también: "si deseas podés manejar el orden de las secciones
+ * como mejor consideres" — se reordena para que el contenido sustancioso
+ * (cómo funciona, ranking, fotos) vaya primero y los CTA secundarios
+ * (instalar app, "¿sos nuevo?") queden al final, después de que el
+ * usuario ya vio de qué se trata el sitio. Orden real de Home.jsx era
+ * banner → instalar app → cómo funciona → fotos → ranking → sos nuevo;
+ * acá: banner → cómo funciona → ranking → fotos → instalar app → sos
+ * nuevo. Es una propuesta, no algo ya decidido — se puede volver al
+ * orden real fácil si no convence.
+ *
+ * Estado de cada bloque:
+ * - Banner (GpHeroPrototype)               — YA nuevo en producción.
+ * - "¿Cómo funciona?" (HowItWorksPrototype) — resuelto.
+ * - Podio + tabla de Ranking (RankingPrototype) — resuelto.
+ * - Cards de fotos (PhotoCardsPrototype)    — resuelto.
+ * - Barra roja "Instalar App"               — sólida, intencional, no se toca.
+ * - "¿Sos nuevo?"                           — PENDIENTE, se muestra con
+ *   el estilo real actual (home.css, sin tocar) a propósito, para que
+ *   se note el contraste contra lo ya resuelto y quede claro qué sigue.
  */
 function HomeSection() {
   return (
@@ -33,11 +54,27 @@ function HomeSection() {
         La página de Home completa, armada de a poco a medida que cada
         bloque se resuelve en el laboratorio — en vez de piezas sueltas en
         "Prototipos". Lo que todavía está con el estilo viejo se marca
-        como <span className="hpv-pending-tag">PENDIENTE</span>.
+        como <span className="hpv-pending-tag">PENDIENTE</span>. Orden de
+        bloques propuesto (contenido primero, CTAs al final) — no es el
+        orden real todavía.
       </p>
 
       <div className="hpv-page">
         <GpHeroPrototype withPhoto />
+
+        <div className="container">
+          <HowItWorksPrototype />
+        </div>
+
+        <div className="container">
+          <h2 className="ranking__title hpv-ranking-title">PUNTUACIÓN GLOBAL TEMPORADA 2026</h2>
+          <RankingPrototype />
+        </div>
+
+        {/* Full-bleed, como en Home.jsx real (.info-cards no usa
+            .container) — por eso queda FUERA de cualquier wrapper con
+            ancho limitado. */}
+        <PhotoCardsPrototype />
 
         <section className="install-banner">
           <div className="container">
@@ -58,20 +95,7 @@ function HomeSection() {
           </div>
         </section>
 
-        <div className="hpv-block">
-          <HowItWorksPrototype />
-        </div>
-
-        <div className="hpv-block">
-          <PhotoCardsPrototype />
-        </div>
-
-        <div className="hpv-block">
-          <h2 className="ranking__title hpv-ranking-title">PUNTUACIÓN GLOBAL TEMPORADA 2026</h2>
-          <RankingPrototype />
-        </div>
-
-        <div className="hpv-block hpv-pending">
+        <div className="hpv-pending">
           <span className="hpv-pending-tag hpv-pending-tag--floating">PENDIENTE</span>
           <section className="split-section split-section--light">
             <div className="split-section__content">
