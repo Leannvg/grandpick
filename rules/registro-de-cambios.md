@@ -2,6 +2,38 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-11-16 · Laboratorio: podio + tabla de Ranking con el vidrio oscuro nuevo
+
+- **Pedido**: "cómo podríamos adaptar el diseño de tabla + podio para que
+  vaya acorde a este estilo más moderno" (banner + cards de predicción,
+  vidrio oscuro con blur) + "necesito empezar a pensar diferentes
+  elementos de la web que quedan muy diferentes a estos nuevos cambios" —
+  confirmado que el laboratorio es justo para esto, antes de tocar
+  producción.
+- Nuevo prototipo (`lab/sections/RankingPrototype.jsx` +
+  `rankingPodium.css`, prefijo `rkp-`). Dos cambios sobre el diseño real
+  (`UserPodium.jsx` + tabla de `Ranking.jsx`):
+  1. Podio: reusa las MISMAS ilustraciones reales
+     (`assets/podium/pos{1,2,3}.png`, no se inventan nuevas — conservan
+     la identidad del podio) con un velo oscuro encima (mismo recurso que
+     `gp-hero-banner__overlay` sobre la foto del circuito) en vez del
+     fondo brillante a pleno de hoy.
+  2. Tabla: filas blancas opacas + header celeste sólido pasan a vidrio
+     (mismo lenguaje que `.pcp-card` del prototipo de predicciones); el
+     highlight de los primeros 3 puestos deja de pintar la fila ENTERA de
+     amarillo/gris/naranja y pasa a una barra de acento angosta a la
+     izquierda (mismo lenguaje que el color de escudería en las cards de
+     predicción).
+  - Mismos datos que la captura real de producción (Hernan Betoled 33pts,
+    Julieta Arias 27, etc., incluyendo la fila "Leandro Vedia" marcada
+    como usuario actual) para comparar directo contra la versión en vivo,
+    no un caso inventado.
+  - Confetti/brillo del podio real (`podium.css`, ya construidos y
+    probados) no se incluyen en esta pasada a propósito, para enfocar la
+    evaluación en el cambio de fondo/estructura.
+- Probado en el navegador (`npm run build` limpio, `grep rkp- front/dist`
+  vacío — cero impacto en producción).
+
 ## 2026-11-09 · Fix (corrección): la franja debajo del banner seguía viéndose
 
 - El fix anterior (entrada de más abajo, mismo día) le puso fondo oscuro
@@ -1422,8 +1454,6 @@ Orden cronológico inverso (lo más nuevo arriba).
   admin, se manda de una sola vez). Se priorizan 4 "quick wins" de
   impacto alto y esfuerzo bajo. Ver `rules/seo.md` para el detalle y el
   checklist. No se modificó código en esta pasada, solo se documentó.
-
-
 
 ## 2026-10-20 · Historial mobile: banda con el nombre del usuario en historial ajeno
 

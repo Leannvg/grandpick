@@ -1,5 +1,6 @@
 import GpHeroPrototype from "./GpHeroPrototype.jsx";
 import PredictionCardsPrototype from "./PredictionCardsPrototype.jsx";
+import RankingPrototype from "./RankingPrototype.jsx";
 import australiaPhoto from "../assets/australia.jpg";
 import brasilPhoto from "../assets/brasil.jpg";
 import lasVegasPhoto from "../assets/lasvegas.jpg";
@@ -261,6 +262,32 @@ function PrototypesSection() {
           contra el backend).
         </p>
         <PredictionCardsPrototype />
+      </div>
+
+      <div className="lab-block">
+        <h2 className="lab-block-title">Ranking: podio + tabla con el vidrio oscuro nuevo</h2>
+        <p className="lab-prose" style={{ marginBottom: 14 }}>
+          Pedido: "¿cómo podríamos adaptar el diseño de tabla + podio para
+          que vaya acorde a este estilo más moderno?" (banner + cards de
+          predicción) — hoy el podio (<code>UserPodium.jsx</code>) es una
+          ilustración brillante a toda card (oro/plata/bronce a pleno) y la
+          tabla es blanca opaca con header celeste sólido y los primeros 3
+          puestos pintados de lleno. Dos cambios: (1) el podio reusa las
+          MISMAS ilustraciones reales (no se inventan nuevas) con un velo
+          oscuro encima — mismo recurso que ya usa el overlay de
+          legibilidad del banner sobre la foto del circuito; (2) la tabla
+          pasa a filas de vidrio (como <code>.pcp-card</code> del
+          prototipo de predicciones de arriba) y el highlight de los
+          primeros 3 puestos deja de pintar la fila entera para ser una
+          barra de acento angosta a la izquierda, mismo lenguaje que el
+          color de escudería en las cards de predicción. Mismos datos que
+          la captura real (<code>Ranking?mode=grand_prix</code>) para
+          comparar directo contra la versión actual. Confetti/brillo del
+          podio real no están en esta pasada a propósito (ya están hechos
+          y probados — si se aprueba el cambio de fondo, se suman
+          directo, sin rehacer nada).
+        </p>
+        <RankingPrototype />
       </div>
     </div>
   );

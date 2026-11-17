@@ -9,6 +9,12 @@
 // corta: fecha, título, 2-3 líneas de qué cambió y por qué.
 export const DESIGN_CHANGELOG = [
   {
+    date: "2026-11-16",
+    title: "Laboratorio: podio + tabla de Ranking con el vidrio oscuro nuevo",
+    summary:
+      "Prototipo nuevo (RankingPrototype.jsx): el podio de usuarios reusa las mismas ilustraciones reales con un velo oscuro encima (en vez del fondo brillante a pleno de hoy) y la tabla pasa de filas blancas + header celeste sólido a vidrio, con el highlight de los primeros 3 puestos como barra de acento angosta en vez de pintar la fila entera. Mismos datos que la captura real para comparar directo.",
+  },
+  {
     date: "2026-11-09",
     title: "Banner: franja debajo (desktop) y foto con más calidad",
     summary:

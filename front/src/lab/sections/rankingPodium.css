@@ -1,0 +1,333 @@
+/* Pedido: "cómo podríamos adaptar el diseño de tabla + podio para que vaya
+   acorde a este estilo más moderno" (banner + cards de predicción, vidrio
+   oscuro con blur) — hoy el podio de Ranking (UserPodium.jsx) es una
+   ilustración brillante a toda card (oro/plata/bronce a pleno) y la tabla
+   es blanca opaca con header celeste sólido y los primeros 3 puestos
+   pintados de lleno — justo el lenguaje opuesto al resto del sitio nuevo.
+
+   Dos decisiones de diseño:
+   1) Podio: se reusan las MISMAS ilustraciones reales (pos1/pos2/pos3.png,
+      no se inventan nuevas — conservan la identidad/personalidad del
+      podio) pero con un velo oscuro encima, mismo recurso que ya usa
+      gp-hero-banner__overlay sobre la foto del circuito para legibilidad.
+      Así entonan con el resto en vez de "flotar" como un cartel aparte.
+   2) Tabla: las filas pasan de blanco opaco a vidrio (igual que
+      .pcp-card del laboratorio de predicciones) y el highlight de los
+      primeros 3 puestos deja de pintar la fila ENTERA de amarillo/gris/
+      naranja (muy "cartel neón" al lado de todo lo demás oscuro) por una
+      barra de acento angosta a la izquierda — mismo lenguaje que el color
+      de escudería en las cards de predicción (.pcp-card__color).
+
+   Prefijo rkp- (Ranking Prototype), 100% mock — no toca ranking.css ni
+   user-podium.css reales. Confetti/shine (podium.css, ya construidos y
+   probados) no se incluyen en esta pasada a propósito, para enfocar la
+   evaluación en el cambio de fondo/estructura — si se aprueba, son un
+   agregado directo después, sin rehacer nada. */
+
+.rkp-podium {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.rkp-podium__card {
+  position: relative;
+  aspect-ratio: 526 / 382;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  text-align: left;
+}
+
+.rkp-podium__card--pos1 { order: 1; }
+.rkp-podium__card--pos2 { order: 2; }
+.rkp-podium__card--pos3 { order: 3; }
+
+.rkp-podium__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 8%;
+  /* La ilustración real ya es bastante brillante — se le baja un poco la
+     saturación/luz ANTES del velo, para que ni con el velo semitranspa-
+     rente siga leyendo "cartel de neón" al lado de las demás cards
+     oscuras. */
+  filter: saturate(0.75) brightness(0.82);
+}
+
+.rkp-podium__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 18, 28, 0.35) 0%,
+    rgba(8, 18, 28, 0.55) 55%,
+    rgba(8, 18, 28, 0.82) 100%
+  );
+}
+
+.rkp-podium__rank {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 1;
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.rkp-podium__rank sup {
+  font-size: 0.5em;
+}
+
+.rkp-podium__tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 1.3rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.rkp-podium__footer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(8, 18, 28, 0.65);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.rkp-podium__avatar {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--rkp-avatar-color, var(--color-accent));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.rkp-podium__name {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.1rem;
+  font-weight: 300;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rkp-podium__name strong {
+  font-weight: 700;
+}
+
+.rkp-podium__points {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.65);
+  text-align: right;
+}
+
+.rkp-podium__points strong {
+  display: block;
+  font-size: 1.5rem;
+  color: #fff;
+}
+
+@media (min-width: 992px) {
+  .rkp-podium {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: end;
+    gap: 16px;
+  }
+
+  .rkp-podium__card {
+    order: 0;
+    aspect-ratio: auto;
+    height: 220px;
+  }
+
+  .rkp-podium__card--pos1 { height: 250px; }
+  .rkp-podium__card--pos3 { height: 210px; }
+}
+
+/* --- Tabla --- */
+.rkp-table-card {
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.rkp-table-scroll {
+  overflow-x: auto;
+}
+
+.rkp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: #fff;
+}
+
+.rkp-table thead th {
+  padding: 14px 12px;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.rkp-table thead th.rkp-text-start {
+  text-align: left;
+}
+
+.rkp-table tbody td {
+  padding: 14px 12px;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rkp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rkp-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.rkp-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.rkp-pos-cell {
+  position: relative;
+  font-weight: 700;
+  width: 50px;
+}
+
+/* Barra de acento angosta en vez de pintar la fila entera de amarillo/
+   gris/naranja — mismo lenguaje que .pcp-card__color (color de
+   escudería) en las cards de predicción del laboratorio. */
+.rkp-pos-cell::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 4px;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.rkp-row--pos1 .rkp-pos-cell::before { background: var(--color-pos1); }
+.rkp-row--pos2 .rkp-pos-cell::before { background: var(--color-pos2); }
+.rkp-row--pos3 .rkp-pos-cell::before { background: var(--color-pos3); }
+
+.rkp-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.rkp-user-name {
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.rkp-user-lastname {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.rkp-points-cell strong {
+  color: #fff;
+}
+
+.rkp-gap-date {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.rkp-gap-value {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.rkp-gap-session {
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rkp-gap-session--race { background: var(--color-stat-race, #D40000); color: #fff; }
+.rkp-gap-session--qualy { background: var(--color-stat-qualy, #E6E6E6); color: #000; }
+.rkp-gap-session--sprint { background: var(--color-stat-sprint, #FFCD56); color: #000; }
+
+.rkp-row--me {
+  background: rgba(74, 144, 226, 0.1);
+}
+
+.rkp-row--me td {
+  border-top: 1px solid rgba(74, 144, 226, 0.3);
+  border-bottom: 1px solid rgba(74, 144, 226, 0.3);
+}
+
+@media (max-width: 767px) {
+  .rkp-table {
+    min-width: 560px;
+  }
+}
