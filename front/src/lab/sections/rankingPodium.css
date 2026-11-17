@@ -22,7 +22,24 @@
    user-podium.css reales. Confetti/shine (podium.css, ya construidos y
    probados) no se incluyen en esta pasada a propósito, para enfocar la
    evaluación en el cambio de fondo/estructura — si se aprueba, son un
-   agregado directo después, sin rehacer nada. */
+   agregado directo después, sin rehacer nada.
+
+   Pedido (ronda 2): "puede ser que sea todo demasiado azul... jugar un
+   poco con tonos en blanco o celeste para que no quede un fondo pleno
+   transparente" — la página del laboratorio (como el resto del sitio)
+   ya es oscura/azulada de base (--color-dark-blue), y el vidrio de acá
+   encima era SIEMPRE blanco a baja opacidad sobre esa base — todo
+   terminaba leyendo como el mismo azul oscuro en distintas intensidades,
+   sin ningún otro tono que corte. Ajustes: vidrio más blanco/claro (más
+   opacidad, no más azul) en vez de más oscuro; texto de header y fila
+   actual pasan a --color-login (#7AB3DE, celeste ya usado en el sitio
+   para "vos"/circuito — no es un color nuevo inventado); el velo del
+   podio ya no es un solo tono oscuro parejo, arranca con ese mismo
+   celeste arriba (siguiendo el degradé real del body, que también va de
+   celeste a oscuro) y recién abajo se oscurece para legibilidad; los
+   primeros 3 puestos de la tabla suman un lavado de color MUY sutil
+   (color-mix con su propio dorado/plata/bronce) además de la barra, así
+   no dependen solo del azul para distinguirse. */
 
 .rkp-podium {
   display: flex;
@@ -37,7 +54,7 @@
   aspect-ratio: 526 / 382;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #fff;
   text-align: left;
 }
@@ -63,10 +80,13 @@
 .rkp-podium__veil {
   position: absolute;
   inset: 0;
+  /* Arranca celeste (mismo tono que el radial-gradient del body) en vez
+     de directo oscuro — recién a mitad de card se oscurece, para que la
+     franja inferior (nombre/puntos) siga siendo legible. */
   background: linear-gradient(
     to bottom,
-    rgba(8, 18, 28, 0.35) 0%,
-    rgba(8, 18, 28, 0.55) 55%,
+    rgba(122, 179, 222, 0.3) 0%,
+    rgba(8, 18, 28, 0.45) 50%,
     rgba(8, 18, 28, 0.82) 100%
   );
 }
@@ -97,8 +117,8 @@
   padding: 5px 10px;
   font-size: 1.3rem;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -113,8 +133,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  background: rgba(8, 18, 28, 0.65);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 18, 28, 0.6);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -189,8 +209,8 @@
 .rkp-table-card {
   border-radius: 14px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -212,9 +232,9 @@
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--color-login, #7AB3DE);
+  background: rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   white-space: nowrap;
   text-align: center;
 }
@@ -227,7 +247,7 @@
   padding: 14px 12px;
   text-align: center;
   vertical-align: middle;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .rkp-table tbody tr:last-child td {
@@ -239,7 +259,7 @@
 }
 
 .rkp-table tbody tr:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .rkp-pos-cell {
@@ -265,6 +285,17 @@
 .rkp-row--pos1 .rkp-pos-cell::before { background: var(--color-pos1); }
 .rkp-row--pos2 .rkp-pos-cell::before { background: var(--color-pos2); }
 .rkp-row--pos3 .rkp-pos-cell::before { background: var(--color-pos3); }
+
+/* Lavado de color muy sutil además de la barra — para que los primeros 3
+   puestos no dependan solo del azul de siempre para distinguirse (pedido:
+   "jugar con tonos... que no quede un fondo pleno transparente"). */
+.rkp-row--pos1 { background: color-mix(in srgb, var(--color-pos1) 14%, transparent); }
+.rkp-row--pos2 { background: color-mix(in srgb, var(--color-pos2) 12%, transparent); }
+.rkp-row--pos3 { background: color-mix(in srgb, var(--color-pos3) 14%, transparent); }
+
+.rkp-row--pos1:hover { background: color-mix(in srgb, var(--color-pos1) 20%, transparent); }
+.rkp-row--pos2:hover { background: color-mix(in srgb, var(--color-pos2) 18%, transparent); }
+.rkp-row--pos3:hover { background: color-mix(in srgb, var(--color-pos3) 20%, transparent); }
 
 .rkp-user-info {
   display: flex;
@@ -318,12 +349,12 @@
 .rkp-gap-session--sprint { background: var(--color-stat-sprint, #FFCD56); color: #000; }
 
 .rkp-row--me {
-  background: rgba(74, 144, 226, 0.1);
+  background: rgba(122, 179, 222, 0.18);
 }
 
 .rkp-row--me td {
-  border-top: 1px solid rgba(74, 144, 226, 0.3);
-  border-bottom: 1px solid rgba(74, 144, 226, 0.3);
+  border-top: 1px solid rgba(122, 179, 222, 0.4);
+  border-bottom: 1px solid rgba(122, 179, 222, 0.4);
 }
 
 @media (max-width: 767px) {

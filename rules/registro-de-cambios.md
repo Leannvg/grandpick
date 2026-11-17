@@ -2,6 +2,30 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-11-16 · Laboratorio: ajuste de tonos en el podio/tabla de Ranking (ronda 2)
+
+- **Pedido**: "puede ser que sea todo demasiado azul, podemos jugar un
+  poco con tonos en blanco o celeste... que no quede un fondo pleno
+  transparente" — sobre el prototipo de la entrada de más abajo (mismo
+  día). La página del laboratorio ya es oscura/azulada de base
+  (`--color-dark-blue`) y el vidrio encima era siempre blanco a baja
+  opacidad sobre esa misma base — todo terminaba leyendo como el mismo
+  azul en distintas intensidades, sin ningún otro tono que corte.
+- Ajustes en `rankingPodium.css` (sin tocar la estructura/JSX): vidrio
+  más blanco/claro (más opacidad, no más azul); texto del header de la
+  tabla y la fila del usuario actual pasan a `--color-login` (#7AB3DE,
+  celeste ya usado en el sitio para "vos"/circuito, no un color nuevo
+  inventado); el velo del podio ya no es un tono oscuro parejo — arranca
+  celeste arriba (mismo criterio que el degradé del `body`) y recién a
+  mitad de card se oscurece para legibilidad; los primeros 3 puestos de
+  la tabla suman un lavado de color sutil (`color-mix` con su propio
+  dorado/plata/bronce) además de la barra de acento, para no depender
+  solo del azul para distinguirse.
+- Probado en el navegador: dorado/bronce visibles en las filas 1 y 3,
+  header y fila "actual" con tinte celeste, cards del podio con el
+  arranque celeste arriba. `npm run build` limpio, `grep rkp-
+  front/dist` vacío.
+
 ## 2026-11-16 · Laboratorio: podio + tabla de Ranking con el vidrio oscuro nuevo
 
 - **Pedido**: "cómo podríamos adaptar el diseño de tabla + podio para que
