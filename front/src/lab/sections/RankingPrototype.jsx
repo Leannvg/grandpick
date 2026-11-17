@@ -40,7 +40,6 @@ function RankingPrototype() {
         {podiumRows.map((row, i) => (
           <div key={row.rank} className={`rkp-podium__card rkp-podium__card--pos${row.rank}`}>
             <img className="rkp-podium__bg" src={getBackground(row.rank)} alt="" aria-hidden="true" />
-            <div className="rkp-podium__veil"></div>
             <span className="rkp-podium__rank">{row.rank}<sup>º</sup></span>
             <span className="rkp-podium__tag">🇦🇷</span>
             <div className="rkp-podium__footer">

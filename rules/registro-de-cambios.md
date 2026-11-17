@@ -2,6 +2,28 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-11-16 · Laboratorio: se saca el velo del podio de Ranking (ronda 3)
+
+- **Pedido**: "ajustar un poco más, no poner efectos a las imágenes
+  porque se pierden" — el velo oscuro + `filter: saturate/brightness`
+  que la ronda 1 le había puesto a las ilustraciones del podio (pensado
+  para "entonarlas" con el resto, ver entrada de más abajo) las
+  deslavaba de más.
+- Se sacan los dos por completo: `.rkp-podium__bg` ya no tiene `filter`,
+  y el `<div className="rkp-podium__veil">` se borra del JSX y del CSS
+  — la ilustración queda tal cual es, a pleno color, igual que en
+  `UserPodium.jsx` real (que tampoco le pone nada encima). El número de
+  puesto, sin el velo detrás, suma una sombra de texto más marcada para
+  seguir siendo legible sobre cualquier zona de la foto; la bandera y la
+  franja inferior ya tenían su propio fondo/blur (no dependían del
+  velo), sin cambios ahí.
+- El resto de los ajustes de la ronda 2 (header/fila actual celeste,
+  lavado de color en los primeros 3 puestos de la tabla) se mantienen
+  sin cambios — esto es puntual a las imágenes del podio.
+- Probado en el navegador: ilustraciones de oro/plata/bronce a pleno
+  color, igual que en la captura original de producción. `npm run build`
+  limpio, `grep rkp- front/dist` vacío.
+
 ## 2026-11-16 · Laboratorio: ajuste de tonos en el podio/tabla de Ranking (ronda 2)
 
 - **Pedido**: "puede ser que sea todo demasiado azul, podemos jugar un

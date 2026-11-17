@@ -39,7 +39,15 @@
    celeste a oscuro) y recién abajo se oscurece para legibilidad; los
    primeros 3 puestos de la tabla suman un lavado de color MUY sutil
    (color-mix con su propio dorado/plata/bronce) además de la barra, así
-   no dependen solo del azul para distinguirse. */
+   no dependen solo del azul para distinguirse.
+
+   Pedido (ronda 3): "ajustar un poco más, no poner efectos a las
+   imágenes porque se pierden" — el velo oscuro + filter de la ronda 1
+   (pensados para "entonar" la ilustración con el resto) terminaban
+   deslavando la foto. Se sacan los dos: la ilustración del podio queda
+   sin ningún tratamiento encima, igual que en UserPodium.jsx real (que
+   tampoco le pone nada) — la legibilidad del número/bandera depende del
+   text-shadow y del fondo propio del chip, no de tapar la imagen. */
 
 .rkp-podium {
   display: flex;
@@ -70,25 +78,11 @@
   height: 100%;
   object-fit: cover;
   object-position: center 8%;
-  /* La ilustración real ya es bastante brillante — se le baja un poco la
-     saturación/luz ANTES del velo, para que ni con el velo semitranspa-
-     rente siga leyendo "cartel de neón" al lado de las demás cards
-     oscuras. */
-  filter: saturate(0.75) brightness(0.82);
-}
-
-.rkp-podium__veil {
-  position: absolute;
-  inset: 0;
-  /* Arranca celeste (mismo tono que el radial-gradient del body) en vez
-     de directo oscuro — recién a mitad de card se oscurece, para que la
-     franja inferior (nombre/puntos) siga siendo legible. */
-  background: linear-gradient(
-    to bottom,
-    rgba(122, 179, 222, 0.3) 0%,
-    rgba(8, 18, 28, 0.45) 50%,
-    rgba(8, 18, 28, 0.82) 100%
-  );
+  /* Pedido (ronda 3): "no poner efectos a las imágenes porque se
+     pierden" — ni filter ni velo oscuro encima: la ilustración se ve tal
+     cual es (igual que en UserPodium.jsx real, que tampoco le pone nada
+     arriba). La legibilidad del número/bandera corre por el text-shadow
+     y el fondo propio del chip (ver más abajo), no por tapar la foto. */
 }
 
 .rkp-podium__rank {
@@ -99,7 +93,11 @@
   font-size: 2.4rem;
   font-weight: 700;
   line-height: 1;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  /* Sin velo detrás, este número vive directo sobre la ilustración —
+     sombra más marcada (antes muy sutil, pensada para ir encima del
+     velo que ya no está) para que siga leyéndose bien en cualquier
+     zona de la foto. */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7), 0 2px 14px rgba(0, 0, 0, 0.55);
 }
 
 .rkp-podium__rank sup {
