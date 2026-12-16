@@ -2,6 +2,44 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-16 · Modo mantenimiento (standby de temporada baja)
+
+- **Pedido**: "terminó la temporada completa de F1... queremos poner
+  como en un standby la página mientras arreglamos cosas sin que la
+  gente vea" — pantalla de "volvemos pronto" para todo visitante,
+  bloquear login salvo admin, cerrarle la sesión a quien ya estuviera
+  logueado y no sea admin, y cortar las notificaciones push — todo
+  togglable por un admin sin deploy. Ver `rules/features/
+  modo-mantenimiento.md` para el detalle completo de la investigación
+  y el diseño (se hizo con /plan: dos exploraciones de solo-lectura
+  sobre auth/roles y notificaciones, un diseño de implementación, y
+  revisión línea por línea contra el código real antes de escribir el
+  plan final).
+- Flag nuevo en Mongo (`Settings`, no env var — togglable desde el
+  panel admin sin redeploy), chequeado en `autenticado`, en `login`, y
+  en `fcm.services.js` (choke point real del SDK de Firebase — cubre
+  los 5 disparadores de notificaciones existentes con 2 ediciones).
+  Reusa infraestructura ya existente en vez de inventar: la colección
+  `Tokens` (allow-list de sesiones, no JWT puro sin estado) y las salas
+  de socket por usuario (`user:${id}`) para el kick en vivo filtrado
+  por rol.
+- Página nueva `Standby.jsx`, tab nueva `MaintenanceTab.jsx` en el
+  dashboard admin, rama de `App.jsx` que reemplaza TODO el árbol de
+  rutas (salvo `/login`) por el standby cuando el modo está activo para
+  un no-admin — apagando también el banner y `Glossary`, que viven
+  fuera de `<Routes>` y seguirían mostrando datos reales si no se
+  apagaban explícito.
+- Probado end-to-end local (backend + frontend + usuarios de prueba
+  admin/guest, borrados al terminar): activar → kick en vivo + login
+  bloqueado + notificaciones suprimidas (confirmado con log, nunca
+  llega a Firebase) + admin sin ningún cambio de acceso; desactivar →
+  todo vuelve a la normalidad. `node --check` en los 9 archivos backend
+  tocados, `npm run build` limpio.
+- Quedó anotado, fuera de alcance de este cambio: el secreto JWT
+  hardcodeado (`'grandpick123'`, no lee `process.env.JWT_SECRET`) y
+  `forceLogoutAll` (sigue deslogueando también admins) — ver el detalle
+  en `rules/features/modo-mantenimiento.md`.
+
 ## 2026-11-20 · Podio de usuarios: nuevas ilustraciones de 2º y 3º
 
 - `assets/podium/pos2.png` y `pos3.png` reemplazadas por una versión con el
@@ -33,6 +71,106 @@ Orden cronológico inverso (lo más nuevo arriba).
   radio y color que el tag de país) y `Standings.jsx` pasa `isologo` primero
   (`bgLogo: t.isologo || t.logo`), el que ya se ve bien sobre blanco en el footer.
 
+## 2026-11-17 · Laboratorio: fix de ancho en la sección "Home" + reorden propuesto
+
+- **Pedido**: "queda muy rara la sección de pilotos, circuitos y
+  escuderías, es como que los 3 respetan el ancho del podio de abajo,
+  dar un diseño distinto que vaya acorde lo que queremos mostrar" — la
+  entrada de más abajo (mismo día) envolvía TODA la sección "Home" en un
+  único `.hpv-page { max-width: 1100px }`, así que el bloque de fotos
+  (full-bleed en Home.jsx real, sin `.container`) quedó encogido al
+  mismo ancho que el podio/tabla (que SÍ usan `.container` en el real).
+- Fix: `.hpv-page` deja de limitar ancho, solo apila los bloques
+  verticalmente — cada uno maneja su propio ancho igual que en
+  producción: banner y cards de fotos quedan full-bleed (sin wrapper);
+  "¿Cómo funciona?" y Ranking se envuelven en `.container` (la clase
+  real de Bootstrap, ya cargada en el laboratorio), consistente con cómo
+  Home.jsx real contiene esos dos bloques.
+- **De paso, pedido también**: "si deseas podés manejar el orden de las
+  secciones como mejor consideres para que un usuario pueda ver toda la
+  home" — se reordena (propuesta, no decidido): el orden real es banner
+  → instalar app → cómo funciona → fotos → ranking → sos nuevo; acá pasa
+  a banner → cómo funciona → ranking → fotos → instalar app → sos
+  nuevo — el contenido sustancioso primero, los CTAs secundarios
+  (instalar app, "¿sos nuevo?") al final, después de que el usuario ya
+  vio de qué se trata el sitio.
+- Probado en el navegador: fotos ahora ocupan todo el ancho (igual que
+  el banner), cómo-funciona/ranking quedan contenidos como antes. `npm
+  run build` limpio, grep de prefijos del laboratorio vacío en
+  `front/dist`.
+
+## 2026-11-17 · Laboratorio: nueva sección "Home" que arma la página completa + cards de fotos resueltas
+
+- **Pedido**: "avancemos con la siguiente, pero no armemos todo tan
+  separado, podemos hacer una home en una sección nueva del laboratorio
+  para verla completa y armada de a poco" — en vez de ir sumando bloques
+  sueltos a "Prototipos" (donde habían quedado el de "¿Cómo funciona?" y
+  el de Ranking, entradas de más abajo), se crea una sección nueva en el
+  laboratorio ("Home", `lab/sections/HomeSection.jsx`, registrada en
+  `Lab.jsx`) que arma la página de Home REAL completa, de punta a punta,
+  mezclando los bloques ya resueltos (vidrio oscuro) con los que todavía
+  no (se muestran con su estilo real actual — `home.css`, sin tocar — y
+  una etiqueta "PENDIENTE" con borde punteado, para que se note el
+  contraste en el mismo scroll). Los bloques "¿Cómo funciona?" y Ranking
+  se mudan de "Prototipos" a esta sección nueva (ya no están duplicados).
+- **De paso, se resuelve el bloque que faltaba**: las 3 cards de fotos
+  (Pilotos/Circuitos/Escuderías) — nuevo `PhotoCardsPrototype.jsx` +
+  `photoCards.css` (prefijo `hpc-`). A diferencia de los bloques
+  anteriores, acá el problema no era el color (ya eran foto + overlay
+  oscuro, mismo recurso que el banner) sino el MARCO: los 3 tiles iban
+  pegados uno al lado del otro, sin esquinas redondeadas ni separación.
+  Mismo contenido/estructura interna (título arriba con degradé,
+  subtítulo centrado, CTA abajo) y mismas fotos reales
+  (`getImageUrl("pilotos.webp"...)`, etc.) — solo se suma el marco que
+  le faltaba: radio 14px, borde sutil, separación entre las 3.
+- **Bug encontrado armando el CSS del marco nuevo**: al portar las
+  reglas responsive del `.info-card` real (desktop reposiciona título/
+  subtítulo/CTA con `position`/`inset` independientes), se agregó
+  `right: auto; bottom: auto` junto a `inset: 0` en el CTA — pero
+  `inset:0` YA pisa el `right`/`bottom` de la regla base; sumarle
+  `auto` encima anulaba el propio `inset:0` (quedaba un box chico
+  pegado arriba a la izquierda en vez de ocupar toda la card). Fix:
+  sacar esas dos líneas de más. También faltaba resetear
+  `justify-content` a `flex-start` en el content wrapper a partir de
+  tablet (quedaba en `flex-end`, heredado de mobile, y el título caía
+  al fondo en vez de quedar arriba). Encontrado inspeccionando
+  `getBoundingClientRect()` de cada pieza, no a simple vista.
+- Probado en el navegador: título arriba, subtítulo centrado, CTA abajo
+  centrado — posiciones confirmadas con `getBoundingClientRect()` antes
+  y después del fix. `npm run build` limpio, `grep "hpc-\|hpv-\|hiw-\|rkp-"
+  front/dist` vacío.
+
+## 2026-11-17 · Laboratorio: Home, "¿Cómo funciona?" sin el corte a blanco
+
+- **Pedido**: "cómo rediseñarías la home, teniendo en cuenta el banner y
+  el tema de la tabla" — se relevaron los 6 bloques reales de
+  `Home.jsx`: banner (ya nuevo) → barra roja "Instalar App" (sólida,
+  intencional, no se toca) → "¿Cómo funciona?" (texto oscuro que corta
+  de golpe a un bloque BLANCO LISO con 3 íconos) → 3 cards de fotos
+  (Pilotos/Circuitos/Escuderías) → sección de ranking (mismo podio/tabla
+  viejo) → "¿Sos nuevo?" (otro bloque blanco liso). El usuario señaló
+  que las 3 cards de fotos TAMBIÉN tienen un problema que se había
+  pasado por alto: no tienen el marco redondeado + borde que sí tiene
+  todo lo demás nuevo (GpHeroBanner, cards de predicción, podio de
+  Ranking) — hoy son 3 tiles de foto pegados uno al lado del otro, sin
+  esquinas ni separación entre sí. Queda anotado para una pasada aparte.
+- **Se arranca por "¿Cómo funciona?"** (pedido explícito). Nuevo
+  prototipo (`lab/sections/HowItWorksPrototype.jsx` + `howItWorks.css`,
+  prefijo `hiw-`, mismo copy/íconos reales de `Home.jsx`): las dos
+  mitades (texto + íconos) comparten ahora el mismo fondo oscuro
+  (`--color-body`, el mismo tono de todo el sitio) en vez de cortar a
+  blanco — un divisor vertical sutil las separa en desktop en vez del
+  límite de color. Los 3 círculos de ícono pasan de relleno sólido a
+  chip de vidrio (mismo recurso que el resto del sitio nuevo) con el
+  ícono en `--color-login` (celeste) en vez de blanco plano.
+- La sección de ranking de Home comparte exactamente el mismo
+  `UserPodium`/`.ranking-table` que `Ranking.jsx` — cuando se apruebe
+  `RankingPrototype.jsx` (entradas de más abajo), aplica directo acá
+  también, sin trabajo extra.
+- Probado en el navegador: un solo panel oscuro continuo, sin corte,
+  divisor visible en desktop. `npm run build` limpio, `grep hiw-
+  front/dist` vacío.
+
 ## 2026-11-16 · Constructores: tramas por puesto de fondo
 
 - `UserPodium`: el podio de constructores usa de fondo las tramas
@@ -40,6 +178,84 @@ Orden cronológico inverso (lo más nuevo arriba).
   `team-pos3.png` (bronce), con el logo de la escudería grande encima
   (`bgLogo`). Se elimina la variante `accentColor` (fondo del color de la
   escudería). Pilotos y usuarios no cambian.
+
+## 2026-11-16 · Laboratorio: se saca el velo del podio de Ranking (ronda 3)
+
+- **Pedido**: "ajustar un poco más, no poner efectos a las imágenes
+  porque se pierden" — el velo oscuro + `filter: saturate/brightness`
+  que la ronda 1 le había puesto a las ilustraciones del podio (pensado
+  para "entonarlas" con el resto, ver entrada de más abajo) las
+  deslavaba de más.
+- Se sacan los dos por completo: `.rkp-podium__bg` ya no tiene `filter`,
+  y el `<div className="rkp-podium__veil">` se borra del JSX y del CSS
+  — la ilustración queda tal cual es, a pleno color, igual que en
+  `UserPodium.jsx` real (que tampoco le pone nada encima). El número de
+  puesto, sin el velo detrás, suma una sombra de texto más marcada para
+  seguir siendo legible sobre cualquier zona de la foto; la bandera y la
+  franja inferior ya tenían su propio fondo/blur (no dependían del
+  velo), sin cambios ahí.
+- El resto de los ajustes de la ronda 2 (header/fila actual celeste,
+  lavado de color en los primeros 3 puestos de la tabla) se mantienen
+  sin cambios — esto es puntual a las imágenes del podio.
+- Probado en el navegador: ilustraciones de oro/plata/bronce a pleno
+  color, igual que en la captura original de producción. `npm run build`
+  limpio, `grep rkp- front/dist` vacío.
+
+## 2026-11-16 · Laboratorio: ajuste de tonos en el podio/tabla de Ranking (ronda 2)
+
+- **Pedido**: "puede ser que sea todo demasiado azul, podemos jugar un
+  poco con tonos en blanco o celeste... que no quede un fondo pleno
+  transparente" — sobre el prototipo de la entrada de más abajo (mismo
+  día). La página del laboratorio ya es oscura/azulada de base
+  (`--color-dark-blue`) y el vidrio encima era siempre blanco a baja
+  opacidad sobre esa misma base — todo terminaba leyendo como el mismo
+  azul en distintas intensidades, sin ningún otro tono que corte.
+- Ajustes en `rankingPodium.css` (sin tocar la estructura/JSX): vidrio
+  más blanco/claro (más opacidad, no más azul); texto del header de la
+  tabla y la fila del usuario actual pasan a `--color-login` (#7AB3DE,
+  celeste ya usado en el sitio para "vos"/circuito, no un color nuevo
+  inventado); el velo del podio ya no es un tono oscuro parejo — arranca
+  celeste arriba (mismo criterio que el degradé del `body`) y recién a
+  mitad de card se oscurece para legibilidad; los primeros 3 puestos de
+  la tabla suman un lavado de color sutil (`color-mix` con su propio
+  dorado/plata/bronce) además de la barra de acento, para no depender
+  solo del azul para distinguirse.
+- Probado en el navegador: dorado/bronce visibles en las filas 1 y 3,
+  header y fila "actual" con tinte celeste, cards del podio con el
+  arranque celeste arriba. `npm run build` limpio, `grep rkp-
+  front/dist` vacío.
+
+## 2026-11-16 · Laboratorio: podio + tabla de Ranking con el vidrio oscuro nuevo
+
+- **Pedido**: "cómo podríamos adaptar el diseño de tabla + podio para que
+  vaya acorde a este estilo más moderno" (banner + cards de predicción,
+  vidrio oscuro con blur) + "necesito empezar a pensar diferentes
+  elementos de la web que quedan muy diferentes a estos nuevos cambios" —
+  confirmado que el laboratorio es justo para esto, antes de tocar
+  producción.
+- Nuevo prototipo (`lab/sections/RankingPrototype.jsx` +
+  `rankingPodium.css`, prefijo `rkp-`). Dos cambios sobre el diseño real
+  (`UserPodium.jsx` + tabla de `Ranking.jsx`):
+  1. Podio: reusa las MISMAS ilustraciones reales
+     (`assets/podium/pos{1,2,3}.png`, no se inventan nuevas — conservan
+     la identidad del podio) con un velo oscuro encima (mismo recurso que
+     `gp-hero-banner__overlay` sobre la foto del circuito) en vez del
+     fondo brillante a pleno de hoy.
+  2. Tabla: filas blancas opacas + header celeste sólido pasan a vidrio
+     (mismo lenguaje que `.pcp-card` del prototipo de predicciones); el
+     highlight de los primeros 3 puestos deja de pintar la fila ENTERA de
+     amarillo/gris/naranja y pasa a una barra de acento angosta a la
+     izquierda (mismo lenguaje que el color de escudería en las cards de
+     predicción).
+  - Mismos datos que la captura real de producción (Hernan Betoled 33pts,
+    Julieta Arias 27, etc., incluyendo la fila "Leandro Vedia" marcada
+    como usuario actual) para comparar directo contra la versión en vivo,
+    no un caso inventado.
+  - Confetti/brillo del podio real (`podium.css`, ya construidos y
+    probados) no se incluyen en esta pasada a propósito, para enfocar la
+    evaluación en el cambio de fondo/estructura.
+- Probado en el navegador (`npm run build` limpio, `grep rkp- front/dist`
+  vacío — cero impacto en producción).
 
 ## 2026-11-13 · Podios de Standings con el diseño de UserPodium
 
@@ -1478,8 +1694,6 @@ Orden cronológico inverso (lo más nuevo arriba).
   admin, se manda de una sola vez). Se priorizan 4 "quick wins" de
   impacto alto y esfuerzo bajo. Ver `rules/seo.md` para el detalle y el
   checklist. No se modificó código en esta pasada, solo se documentó.
-
-
 
 ## 2026-10-20 · Historial mobile: banda con el nombre del usuario en historial ajeno
 

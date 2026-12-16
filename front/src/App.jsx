@@ -38,6 +38,7 @@ import Glossary from "./components/Glossary";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
+import Standby from "./pages/Standby";
 
 // Data
 import howToPlayData from "./data/howToPlay.json";
@@ -54,6 +55,7 @@ import { useState, useEffect } from "react";
 import FloatingAlert from "./components/FloatingAlert";
 
 import UsersServices from "./services/users.services.js";
+import SettingsServices from "./services/settings.services.js";
 import { requestNotificationPermission, onForegroundMessage, removeTokenFromBackend } from "./services/pushNotifications.services.js";
 
 
@@ -65,14 +67,28 @@ function App() {
   const [estaAutenticado, setAutenticado] = useState(false);
   const [esAdmin, setAdmin] = useState(false);
   const [cargando, setCargando] = useState(true);
+  // Pedido: modo mantenimiento de temporada baja. null = todavía no se
+  // sabe (evita un flash de contenido real antes de poder decidir).
+  const [maintenanceMode, setMaintenanceMode] = useState(null);
   const { showAlert, closeAlert, alert } = useAlert();
   const { loading } = useLoader();
 
   const isHome = location.pathname === "/";
   const isPredictions = location.pathname === "/predictions";
+  // Pedido: modo mantenimiento de temporada baja — todo visitante que no
+  // sea admin ve solo /login + la pantalla de Standby en cualquier otra
+  // ruta, sin banner/Glossary (seguirían mostrando datos reales).
+  const showStandby = !!maintenanceMode?.enabled && !esAdmin;
 
   useEffect(() => {
     const initAuth = async () => {
+      // Se pide primero e incondicional (antes del chequeo de token de
+      // abajo): tiene que resolverse también para visitantes anónimos, y
+      // ANTES de que cargando pase a false en cualquier rama — si no, hay
+      // un instante de contenido real antes de redirigir a Standby.
+      const status = await SettingsServices.getMaintenanceMode().catch(() => ({ enabled: false }));
+      setMaintenanceMode(status);
+
       const token = localStorage.getItem("auth-token");
 
       if (!token) {
@@ -112,8 +128,14 @@ function App() {
     }
 
     const socket = connectSocket(userId);
-    socket.on("auth:force-logout", () => {
+    socket.on("auth:force-logout", (data) => {
       console.log("⚠️ Sesión invalidada por el administrador.");
+      // Si el kick fue por modo mantenimiento, se actualiza el estado ACÁ
+      // (antes de onLogout) para que el render siguiente ya muestre el
+      // árbol de rutas restringido, sin esperar un segundo fetch.
+      if (data?.reason === "maintenance") {
+        setMaintenanceMode({ enabled: true, message: data.message });
+      }
       onLogout();
     });
 
@@ -173,18 +195,26 @@ function App() {
             banner-proxima-carrera-con-foto.md). En el resto de páginas
             sigue NextRaceCTA sin cambios. userId (ya resuelto acá por el
             auth) para que GpHeroBanner sepa si el usuario ya predijo esta
-            carrera, sin pedir el perfil de nuevo. */}
-        {isHome ? (
+            carrera, sin pedir el perfil de nuevo.
+            Con el modo mantenimiento activo para un no-admin, el banner
+            no se muestra — seguiría pidiendo/mostrando datos reales de
+            la próxima carrera por encima de la pantalla de Standby. */}
+        {!showStandby && (isHome ? (
           <GpHeroBanner />
         ) : isPredictions ? (
           <GpHeroBanner variant="predictions" userId={userId} />
         ) : (
           <NextRaceCTA />
-        )}
-        {estaAutenticado && <Glossary />}
+        ))}
+        {estaAutenticado && !showStandby && <Glossary />}
         <main className={`main-content ${(isHome || isPredictions) ? 'hero-banner-content' : ''} ${(loading || cargando) ? 'is-loading' : ''}`}>
           {(loading || cargando) && <LoaderCar message={cargando ? "Iniciando..." : "Cargando..."} />}
-          {!cargando && (
+          {!cargando && (showStandby ? (
+            <Routes>
+              <Route path="/login" element={<Login onLogin={onLogin} />} />
+              <Route path="*" element={<Standby message={maintenanceMode.message} />} />
+            </Routes>
+          ) : (
             <Routes>
               <Route path="/register" element={<Register />} />
               <Route path="/login" element={<Login onLogin={onLogin} />} />
@@ -250,7 +280,7 @@ function App() {
               <Route path="/terminos" element={<Terms />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          )}
+          ))}
         </main>
         <Footer></Footer>
       </NotificationsProvider>

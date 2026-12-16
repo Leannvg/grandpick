@@ -1,5 +1,6 @@
 import admin from "firebase-admin";
 import { removeInvalidFcmToken } from "./users.services.js";
+import { isNotificationsSuppressed } from "./settings.services.js";
 
 export const initFirebase = () => {
     if (!admin.apps.length) {
@@ -36,6 +37,17 @@ const buildClickLink = (data) => `${process.env.FRONT_URL}${data?.link || "/"}`;
  * Envía una notificación a un token específico
  */
 export const sendPushNotification = async (token, notification, data = {}) => {
+    // Pedido: modo mantenimiento de temporada baja — cortar ANTES de
+    // llamar al SDK de Firebase (no reintentar ni atrapar un error
+    // después), para no gastar ni la cuota de API. Logueamos qué se
+    // hubiera mandado para poder seguir probando la lógica de los
+    // disparadores (cron, broadcast, test-push, etc.) sin que le llegue
+    // nada a ningún dispositivo real.
+    if (await isNotificationsSuppressed()) {
+        console.log("🚧 Notificación suprimida (modo mantenimiento):", { token, title: notification.title, body: notification.body });
+        return { suppressed: true };
+    }
+
     const message = {
         notification: {
             title: notification.title,
@@ -72,6 +84,12 @@ export const sendPushNotification = async (token, notification, data = {}) => {
  */
 export const sendPushToMultipleTokens = async (tokens, notification, data = {}) => {
     if (!tokens || tokens.length === 0) return;
+
+    // Mismo corte que sendPushNotification, ver comentario ahí.
+    if (await isNotificationsSuppressed()) {
+        console.log("🚧 Notificaciones suprimidas (modo mantenimiento):", { count: tokens.length, title: notification.title, body: notification.body });
+        return { suppressed: true };
+    }
 
     const message = {
         notification: {

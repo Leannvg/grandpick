@@ -1,0 +1,159 @@
+/* Pedido: "cómo rediseñarías la home, teniendo en cuenta el banner y el
+   tema de la tabla" — de los 6 bloques de Home.jsx, el de "¿Cómo
+   funciona?" es de los que más cortan: el texto de la izquierda ya es
+   oscuro (--color-body, el mismo tono de fondo de todo el sitio) pero
+   corta de golpe a un bloque de la derecha BLANCO LISO
+   (.how-it-works__steps-wrapper, background-color:#fff) con los 3
+   círculos de ícono (Predecí/Acertá/Ganá).
+
+   Arranca acá primero (el usuario lo pidió explícito) — el resto de los
+   bloques "viejos" de Home (la tabla/podio de ranking, ya resuelto en
+   RankingPrototype.jsx; las 3 cards de fotos Pilotos/Circuitos/
+   Escuderías, que tampoco tienen el marco redondeado+borde que sí tiene
+   todo lo demás — señalado por el usuario, pendiente para una pasada
+   aparte; el bloque "¿Sos nuevo?", mismo problema que este) quedan para
+   después.
+
+   Fix: en vez de cortar a blanco, el bloque de la derecha sigue el mismo
+   fondo oscuro que el de la izquierda — ya no hay dos bloques, es UNO
+   solo. Los círculos de ícono dejan de ser un relleno sólido
+   (background-color:#0b2a3d, icono blanco) y pasan a chip de vidrio
+   (mismo recurso que el resto del sitio nuevo: rgba(255,255,255,.08) +
+   blur + borde sutil), con el ícono en --color-login (celeste) en vez de
+   blanco plano, para que tengan algo de vida propia. El texto de los
+   labels (PREDECÍ/ACERTÁ/GANÁ) pasa de --circuit-name (gris pensado para
+   fondo blanco) a blanco. Se agrega un divisor vertical sutil entre las
+   dos mitades (desktop) en vez del límite de color que había antes.
+
+   Prefijo hiw- (How It Works), 100% mock visual — mismo copy/íconos
+   reales de Home.jsx, no toca home.css. */
+
+.hiw-section {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-body, #0C2C40);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hiw-text {
+  padding: 48px 32px;
+  color: #fff;
+  text-align: center;
+}
+
+.hiw-text h2 {
+  font-size: 24px;
+  margin-bottom: 12px;
+  font-weight: 400;
+}
+
+.hiw-text p {
+  font-size: 16px;
+  font-weight: 300;
+  margin-bottom: 20px;
+}
+
+.hiw-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.hiw-link svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hiw-steps {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding: 40px 20px 48px;
+  position: relative;
+}
+
+/* Divisor sutil entre las dos mitades (reemplaza el límite de color que
+   había antes de oscuro a blanco) — solo en desktop, donde conviven
+   lado a lado. */
+@media (min-width: 768px) {
+  .hiw-steps::before {
+    content: "";
+    position: absolute;
+    top: 15%;
+    bottom: 15%;
+    left: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+
+.hiw-step {
+  text-align: center;
+}
+
+.hiw-step__icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.hiw-step__icon svg {
+  width: 30px;
+  height: 30px;
+  stroke: var(--color-login, #7AB3DE);
+}
+
+.hiw-step span {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 768px) {
+  .hiw-section {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 420px;
+  }
+
+  .hiw-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: left;
+    padding: 56px 48px;
+  }
+
+  .hiw-steps {
+    flex: 1;
+    align-items: center;
+    gap: 48px;
+    padding: 0 40px;
+  }
+
+  .hiw-step__icon {
+    width: 96px;
+    height: 96px;
+  }
+
+  .hiw-step__icon svg {
+    width: 42px;
+    height: 42px;
+  }
+}

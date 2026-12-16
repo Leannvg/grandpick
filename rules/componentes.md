@@ -94,6 +94,7 @@ Todos comparten la firma: `initialData`, `onSubmit`, `submitLabel`, `isEdit`, `e
 | `UsersTable` | `components/dashboardTabs/UsersTable.jsx` | `users`, `onToggleBlock`, `pageSize` | Tabla admin de usuarios. |
 | `Assignments` (`TeamsDriversAdmin`) | `components/dashboardTabs/Assignments.jsx` | `searchTerm` | Único lugar donde se gestiona piloto↔escudería: columna "Escudería actual" (select de equipo — sin columna de texto plano aparte, sería repetitivo) + columna "Estado" (Titular/Suplente). Máximo 2 titulares por equipo (sin límite de pilotos totales); el servidor valida esto también (`PATCH /api/dashboard/drivers/assignments`), no solo el cliente. Muestra todos los pilotos, incluidos los deshabilitados. Ver `rules/logica.md`. |
 | `NotificationsTab` | `components/dashboardTabs/NotificationsTab.jsx` | `users` | Envío de notificaciones desde el admin. |
+| `MaintenanceTab` | `components/dashboardTabs/MaintenanceTab.jsx` | — | Activa/desactiva el modo mantenimiento (ver `rules/features/modo-mantenimiento.md`) y edita el mensaje que ve la gente. Al activar, confirma con `useDialog()` (avisa que cierra sesión a los no-admin) y muestra cuántas sesiones se cerraron. |
 
 > **Tablas públicas** (Ranking, Clasificación): no hay componente de tabla
 > reutilizable, se arma con las clases `ranking-*` (ver [diseno.md](./diseno.md)).

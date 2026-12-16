@@ -262,6 +262,13 @@ function PrototypesSection() {
         </p>
         <PredictionCardsPrototype />
       </div>
+
+      {/* Pedido: "no armemos todo tan separado, hagamos una home en una
+          sección nueva del laboratorio para verla completa" — los
+          prototipos de Ranking (podio+tabla) y de Home ("¿Cómo
+          funciona?", cards de fotos, etc.) se mudaron a su propia
+          sección "Home" (ver Lab.jsx + HomeSection.jsx), armada como la
+          página completa en vez de bloques sueltos acá. */}
     </div>
   );
 }

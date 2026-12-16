@@ -1,0 +1,62 @@
+.standby-page {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.standby-content {
+    max-width: 560px;
+    margin: 0 auto;
+    animation: standbyFadeIn 0.8s ease-out;
+}
+
+@keyframes standbyFadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.standby-flag {
+    display: block;
+    font-size: 3.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.standby-title {
+    font-size: 2.6rem;
+    font-weight: 800;
+    margin-bottom: 1.5rem;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.standby-text {
+    font-size: 1.1rem;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 3rem;
+    line-height: 1.6;
+    font-weight: 300;
+}
+
+.standby-admin-link {
+    display: inline-block;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.4);
+    text-decoration: underline;
+    transition: color 0.2s ease;
+}
+
+.standby-admin-link:hover {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 768px) {
+    .standby-title {
+        font-size: 2rem;
+    }
+
+    .standby-text {
+        font-size: 1rem;
+    }
+}

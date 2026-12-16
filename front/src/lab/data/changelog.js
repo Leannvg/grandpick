@@ -39,10 +39,34 @@ export const DESIGN_CHANGELOG = [
       "El logo grande de la escudería se perdía sobre la trama gris. Ahora va sobre una placa blanca redondeada (mismo estilo que el tag de país y el cuadradito del footer), usando el isologo.",
   },
   {
+    date: "2026-11-17",
+    title: "Laboratorio: fix de ancho en \"Home\" + reorden de bloques propuesto",
+    summary:
+      "Las cards de fotos (Pilotos/Circuitos/Escuderías) quedaban encogidas al ancho del podio/tabla por un contenedor compartido mal puesto — ahora cada bloque maneja su propio ancho (fotos y banner full-bleed, cómo-funciona/ranking contenidos), igual que en producción. De paso, propuesta de reorden: contenido primero (cómo funciona, ranking, fotos), CTAs al final (instalar app, ¿sos nuevo?).",
+  },
+  {
+    date: "2026-11-17",
+    title: "Laboratorio: nueva sección \"Home\" + cards de fotos resueltas",
+    summary:
+      "Nueva sección en el laboratorio (\"Home\") que arma la página completa de punta a punta en vez de bloques sueltos en \"Prototipos\" — mezcla lo ya resuelto (vidrio oscuro) con lo pendiente (se muestra con el estilo real actual + etiqueta PENDIENTE). De paso se resuelven las 3 cards de fotos (Pilotos/Circuitos/Escuderías): no tenían esquinas redondeadas ni separación entre sí, ahora sí, mismo contenido/fotos reales.",
+  },
+  {
+    date: "2026-11-17",
+    title: "Laboratorio: Home, \"¿Cómo funciona?\" sin el corte a blanco",
+    summary:
+      "Primer bloque de Home.jsx que se revisa para modernizar (hay 6 en total): el texto oscuro de la izquierda cortaba de golpe a un bloque blanco liso con los 3 íconos (Predecí/Acertá/Ganá). Ahora las dos mitades comparten el mismo fondo oscuro con un divisor sutil, y los círculos de ícono pasan a chip de vidrio con el ícono en celeste. Pendiente: las 3 cards de fotos (Pilotos/Circuitos/Escuderías) tampoco tienen el marco redondeado que sí tiene todo lo demás nuevo.",
+  },
+  {
     date: "2026-11-16",
     title: "Constructores: tramas por puesto de fondo en el podio",
     summary:
       "El podio de constructores usa de fondo la trama de pista del puesto (dorada, plateada, bronce) con el logo de la escudería grande encima, en lugar del color de la escudería.",
+  },
+  {
+    date: "2026-11-16",
+    title: "Laboratorio: podio + tabla de Ranking con el vidrio oscuro nuevo",
+    summary:
+      "Prototipo nuevo (RankingPrototype.jsx): el podio de usuarios reusa las mismas ilustraciones reales y la tabla pasa de filas blancas + header celeste sólido a vidrio, con el highlight de los primeros 3 puestos como barra de acento angosta en vez de pintar la fila entera. Mismos datos que la captura real para comparar directo. Ronda 2 (mismo día): quedaba todo demasiado azul/parejo — vidrio más claro, header y fila actual con tinte celeste (--color-login), lavado sutil de dorado/plata/bronce en los primeros 3 puestos. Ronda 3 (mismo día): el velo oscuro que se le había puesto a las ilustraciones del podio las deslavaba — se saca por completo, quedan a pleno color.",
   },
   {
     date: "2026-11-13",
