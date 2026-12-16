@@ -43,6 +43,17 @@ export async function apiFetch(endpoint, options = {}) {
             throw new Error(errorData.message);
         }
 
+        // Modo mantenimiento: cierra el loop para requests que no pasaron
+        // por el socket (ej. una pestaña vieja sin conexión en vivo en el
+        // momento en que se activó el modo) — mismo criterio que la rama
+        // de "bloqueada" de arriba, pero con un flag estructurado en vez
+        // de parsear el texto del mensaje.
+        if (errorData?.maintenance === true) {
+            localStorage.removeItem("auth-token");
+            window.dispatchEvent(new CustomEvent("auth:logout", { detail: { message: errorData.message } }));
+            throw new Error(errorData.message);
+        }
+
         const error = new Error(errorData.message || 'Error en la petición');
         error.response = { status: response.status, data: errorData };
         throw error;

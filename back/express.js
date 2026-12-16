@@ -15,6 +15,7 @@ import teamsApiRoutes from "./api/routes/teams.api.routes.js";
 import usersApiRoutes from "./api/routes/users.api.routes.js";
 import uploadApiRoutes from "./api/routes/upload.api.routes.js";
 import notificationsRoutes from "./api/routes/notifications.routes.js";
+import settingsApiRoutes from "./api/routes/settings.api.routes.js";
 import { errorHandler } from "./middleware/errorHandler.middleware.js";
 import { initFirebase } from "./services/fcm.services.js";
 
@@ -89,6 +90,7 @@ app.use("/", practiceSessionsApiRoutes);
 app.use("/", circuitsApiRoutes);
 app.use("/", teamsApiRoutes);
 app.use("/", uploadApiRoutes);
+app.use("/", settingsApiRoutes);
 
 /* =========================
    ERROR HANDLER

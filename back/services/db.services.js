@@ -24,6 +24,9 @@ export async function connectDB() {
       db.collection("Predictions").createIndex({ raceId: 1 }),
       db.collection("Users_Points").createIndex({ userId: 1 }),
       db.collection("Users_Points").createIndex({ raceId: 1 }),
+      // Settings guarda flags globales (ej. modo mantenimiento) como un
+      // documento por key — índice único para poder hacer upsert por key.
+      db.collection("Settings").createIndex({ key: 1 }, { unique: true }),
     ]);
   }
   return db;

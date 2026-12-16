@@ -2,6 +2,44 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-16 · Modo mantenimiento (standby de temporada baja)
+
+- **Pedido**: "terminó la temporada completa de F1... queremos poner
+  como en un standby la página mientras arreglamos cosas sin que la
+  gente vea" — pantalla de "volvemos pronto" para todo visitante,
+  bloquear login salvo admin, cerrarle la sesión a quien ya estuviera
+  logueado y no sea admin, y cortar las notificaciones push — todo
+  togglable por un admin sin deploy. Ver `rules/features/
+  modo-mantenimiento.md` para el detalle completo de la investigación
+  y el diseño (se hizo con /plan: dos exploraciones de solo-lectura
+  sobre auth/roles y notificaciones, un diseño de implementación, y
+  revisión línea por línea contra el código real antes de escribir el
+  plan final).
+- Flag nuevo en Mongo (`Settings`, no env var — togglable desde el
+  panel admin sin redeploy), chequeado en `autenticado`, en `login`, y
+  en `fcm.services.js` (choke point real del SDK de Firebase — cubre
+  los 5 disparadores de notificaciones existentes con 2 ediciones).
+  Reusa infraestructura ya existente en vez de inventar: la colección
+  `Tokens` (allow-list de sesiones, no JWT puro sin estado) y las salas
+  de socket por usuario (`user:${id}`) para el kick en vivo filtrado
+  por rol.
+- Página nueva `Standby.jsx`, tab nueva `MaintenanceTab.jsx` en el
+  dashboard admin, rama de `App.jsx` que reemplaza TODO el árbol de
+  rutas (salvo `/login`) por el standby cuando el modo está activo para
+  un no-admin — apagando también el banner y `Glossary`, que viven
+  fuera de `<Routes>` y seguirían mostrando datos reales si no se
+  apagaban explícito.
+- Probado end-to-end local (backend + frontend + usuarios de prueba
+  admin/guest, borrados al terminar): activar → kick en vivo + login
+  bloqueado + notificaciones suprimidas (confirmado con log, nunca
+  llega a Firebase) + admin sin ningún cambio de acceso; desactivar →
+  todo vuelve a la normalidad. `node --check` en los 9 archivos backend
+  tocados, `npm run build` limpio.
+- Quedó anotado, fuera de alcance de este cambio: el secreto JWT
+  hardcodeado (`'grandpick123'`, no lee `process.env.JWT_SECRET`) y
+  `forceLogoutAll` (sigue deslogueando también admins) — ver el detalle
+  en `rules/features/modo-mantenimiento.md`.
+
 ## 2026-11-17 · Laboratorio: fix de ancho en la sección "Home" + reorden propuesto
 
 - **Pedido**: "queda muy rara la sección de pilotos, circuitos y

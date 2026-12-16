@@ -2,6 +2,7 @@ import * as UsersServices from "../../services/users.services.js";
 import jwt from 'jsonwebtoken';
 import bcrypt from "bcrypt";
 import * as tokenServices from '../../services/token.services.js'
+import * as settingsServices from '../../services/settings.services.js'
 import { resolveImage } from '../../middleware/helpers.middleware.js'
 import * as MailService from '../../services/mail.services.js'
 import { updateGlobalRanking } from '../../services/points.services.js'
@@ -56,7 +57,16 @@ async function addNew(req, res) {
 
 function login(req, res) {
   UsersServices.login(req.body)
-    .then(function (user) {
+    .then(async function (user) {
+      // Pedido: modo mantenimiento de temporada baja — nadie que no sea
+      // admin puede loguearse mientras está activo.
+      if (user.rol !== 'admin') {
+        const { enabled, message } = await settingsServices.getMaintenanceMode();
+        if (enabled) {
+          return res.status(503).json({ message, maintenance: true });
+        }
+      }
+
       const token = jwt.sign(
         {
           id: user._id,
