@@ -81,9 +81,19 @@ variable de entorno — se togglea desde el panel admin sin deploy.
   que recibe el kick, antes de `onLogout()` — así el render siguiente ya
   tiene el modo restringido sin esperar un segundo fetch.
 - `front/src/services/api.js`: rama nueva para `errorData?.maintenance === true`
-  (paralela a la que ya existía para cuentas bloqueadas) — cierra el
-  loop para una pestaña vieja que no estaba conectada al socket cuando
-  se activó el modo.
+  (paralela a la que ya existía para cuentas bloqueadas). Distingue dos
+  casos: si YA había un `auth-token` (pestaña vieja que no estaba
+  conectada al socket cuando se activó el modo), limpia el token y
+  dispara `"auth:logout"` para que `AuthListener` avise y navegue. Si
+  NO había token (alguien intentando loguearse con el modo activo), no
+  dispara ese evento — arma el error con `.response` como cualquier
+  otro error de login, para que `Login.jsx` muestre el mensaje real en
+  vez de competir con el alert de `AuthListener` y perder (dos
+  `showAlert` en la misma pasada pisándose entre sí, ver entrada del
+  2026-12-17 en `rules/registro-de-cambios.md` — encontrado al
+  responder "¿qué le aparece a un usuario común si se quiere loguear?",
+  no reproducido en vivo por bloqueo del clasificador de permisos al
+  intentar togglear el modo real para probarlo).
 - `front/src/components/dashboardTabs/MaintenanceTab.jsx` (nuevo, ver
   `rules/componentes.md`): toggle + mensaje editable en el panel admin
   (`Dashboard.jsx`, tab "Mantenimiento"). Activar pide confirmación

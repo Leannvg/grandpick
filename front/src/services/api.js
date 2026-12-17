@@ -43,15 +43,32 @@ export async function apiFetch(endpoint, options = {}) {
             throw new Error(errorData.message);
         }
 
-        // Modo mantenimiento: cierra el loop para requests que no pasaron
-        // por el socket (ej. una pestaña vieja sin conexión en vivo en el
-        // momento en que se activó el modo) — mismo criterio que la rama
-        // de "bloqueada" de arriba, pero con un flag estructurado en vez
-        // de parsear el texto del mensaje.
+        // Modo mantenimiento. Dos casos bien distintos bajo el mismo
+        // "maintenance: true" del backend:
+        // - Ya había un auth-token (una pestaña vieja que no estaba
+        //   conectada al socket cuando se activó el modo): sí hace falta
+        //   el evento "auth:logout" (limpia el token y dispara el alert +
+        //   navigate de AuthListener, igual que la rama de "bloqueada").
+        // - NO había token (alguien intentando loguearse mientras el modo
+        //   está activo): acá no hay ninguna sesión que cerrar, y
+        //   Login.jsx YA tiene su propio catch que arma su alert a partir
+        //   de error.response.data.message. Si acá también disparábamos
+        //   "auth:logout", el alert de AuthListener (correcto, llega
+        //   primero por ser síncrono dentro de dispatchEvent) quedaba
+        //   pisado por el alert genérico de Login.jsx (llega después, en
+        //   el catch de la promesa) — el usuario veía "datos inválidos"
+        //   en vez del mensaje real de mantenimiento. Por eso acá se arma
+        //   el error con .response, mismo camino que cualquier otro error
+        //   de login, en vez de duplicar el aviso.
         if (errorData?.maintenance === true) {
-            localStorage.removeItem("auth-token");
-            window.dispatchEvent(new CustomEvent("auth:logout", { detail: { message: errorData.message } }));
-            throw new Error(errorData.message);
+            const habiaToken = !!localStorage.getItem("auth-token");
+            if (habiaToken) {
+                localStorage.removeItem("auth-token");
+                window.dispatchEvent(new CustomEvent("auth:logout", { detail: { message: errorData.message } }));
+            }
+            const error = new Error(errorData.message);
+            error.response = { status: response.status, data: errorData };
+            throw error;
         }
 
         const error = new Error(errorData.message || 'Error en la petición');

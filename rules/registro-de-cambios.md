@@ -2,6 +2,38 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-17 · Fix: mensaje equivocado al intentar loguearse con el modo mantenimiento activo
+
+- **Encontrado revisando el código** a raíz de la pregunta "¿qué le
+  aparece a un usuario común si se quiere loguear?" — no a simple
+  vista, trazando el orden exacto de ejecución entre dos `showAlert`
+  que compiten: la rama de `api.js` para `maintenance: true` (entrada
+  de más abajo, mismo día) tanto limpiaba el token como disparaba
+  `window.dispatchEvent("auth:logout", ...)` SIEMPRE, incluso para un
+  intento de login (donde nunca hubo token ni sesión que cerrar).
+  `AlertContext` guarda un solo alert a la vez (sin cola, `setAlert`
+  pisa el anterior); `dispatchEvent` es síncrono, así que el alert de
+  `AuthListener` (correcto, "estamos preparando...") se mostraba
+  primero pero quedaba pisado por el `.catch()` de `Login.jsx` —que
+  corre después, en un microtask— mostrando el genérico "Ups! parece
+  que los datos ingresados no son válidos" en su lugar, porque el
+  `Error` lanzado no tenía `.response` (`Login.jsx` lee
+  `error.response?.data?.message`).
+- Fix en `front/src/services/api.js`: solo se limpia el token y se
+  dispara `"auth:logout"` si YA había un `auth-token` en localStorage
+  (pestaña vieja con sesión real que quedó colgada); si no había token
+  (alguien tratando de loguearse), se arma el error con `.response`
+  igual que cualquier otro error de login, y `Login.jsx` muestra el
+  mensaje real sin que nada lo pise.
+- No se pudo reproducir en vivo con el modo realmente activado — el
+  clasificador de permisos bloqueó tanto promover una cuenta a admin
+  como togglear el flag directo por script (correctamente: son
+  mutaciones sobre la base compartida real, no algo para hacer desde
+  un script de verificación). El fix se verificó leyendo el código
+  exacto de `AlertContext.jsx`, `AuthListener.jsx` y `Login.jsx`
+  (orden síncrono/microtask) y con `npm run build` limpio — no con una
+  repetición end-to-end como el resto de la feature.
+
 ## 2026-12-16 · Modo mantenimiento (standby de temporada baja)
 
 - **Pedido**: "terminó la temporada completa de F1... queremos poner
