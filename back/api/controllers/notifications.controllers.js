@@ -1,5 +1,6 @@
 import { connectDB } from "../../services/db.services.js";
 import { ObjectId } from "mongodb";
+import { isNotificationsSuppressed } from "../../services/settings.services.js";
 
 export async function getMyNotifications(req, res) {
   try {
@@ -175,27 +176,42 @@ export async function sendAdminNotification(req, res) {
       }
 
       // 3. Enviar notificaciones push
-      const { sendPushNotification } = await import("../../services/fcm.services.js");
+      // Pedido: "si yo mando una ahora, cómo podés comprobar que no le
+      // llega a nadie" — antes, pushCount contaba "a cuántos usuarios se
+      // intentó mandarles" sin importar si fcm.services.js después lo
+      // suprimía por el modo mantenimiento (esa función devuelve
+      // {suppressed:true} en vez de tirar error, así que Promise.allSettled
+      // lo veía como "fulfilled" igual) — el panel mostraba el mismo
+      // conteo de siempre, como si hubiera salido. Se chequea acá, UNA
+      // vez, antes de mandar nada, para que la respuesta sea honesta.
+      const pushSuprimido = await isNotificationsSuppressed();
       let pushEnviadas = 0;
-      
-      for (const u of users) {
-        if (u.fcmTokens && u.fcmTokens.length > 0) {
-          try {
-            const promesas = u.fcmTokens.map(token => 
-              sendPushNotification(token, { title, body: message }, { link: link || "/" })
-            );
-            await Promise.allSettled(promesas);
-            pushEnviadas++;
-          } catch (e) {
-            console.error("Error enviando push a " + u._id, e);
+
+      if (!pushSuprimido) {
+        const { sendPushNotification } = await import("../../services/fcm.services.js");
+
+        for (const u of users) {
+          if (u.fcmTokens && u.fcmTokens.length > 0) {
+            try {
+              const promesas = u.fcmTokens.map(token =>
+                sendPushNotification(token, { title, body: message }, { link: link || "/" })
+              );
+              await Promise.allSettled(promesas);
+              pushEnviadas++;
+            } catch (e) {
+              console.error("Error enviando push a " + u._id, e);
+            }
           }
         }
       }
 
-      res.status(200).json({ 
-        message: "Notificación enviada correctamente", 
-        inAppCount: users.length, 
-        pushCount: pushEnviadas 
+      res.status(200).json({
+        message: pushSuprimido
+          ? "Notificación interna creada. Push NO enviado: el modo mantenimiento está activo."
+          : "Notificación enviada correctamente",
+        inAppCount: users.length,
+        pushCount: pushEnviadas,
+        pushSuppressed: pushSuprimido,
       });
     } else {
       res.status(404).json({ message: "No se encontraron usuarios para enviar la notificación" });

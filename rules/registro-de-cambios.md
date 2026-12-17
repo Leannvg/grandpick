@@ -2,6 +2,38 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-17 · Fix: el panel admin decía "enviado" aunque la notificación estuviera suprimida
+
+- **Encontrado revisando el código** a raíz de la pregunta "si yo mando
+  una notificación ahora, ¿cómo podés comprobar que no le llega a
+  nadie?" — `fcm.services.js` (entrada del 2026-12-16) suprime
+  devolviendo `{suppressed: true}` en vez de tirar error, a propósito,
+  para no romper la lógica de los 5 disparadores. Pero eso hace que
+  `Promise.allSettled`/`Promise.all` sobre esas llamadas las vea como
+  "cumplidas" igual — los 3 endpoints admin-facing
+  (`sendAdminNotification`, `sendTestPush`, `sendBroadcastPush`)
+  contaban "a cuántos se intentó mandar", no "a cuántos les llegó de
+  verdad", así que el panel admin mostraba el mismo mensaje/conteo de
+  éxito de siempre sin ninguna señal de que en realidad no salió nada.
+- Fix: los 3 controllers (`back/api/controllers/notifications.controllers.js`,
+  `back/api/controllers/users.api.controllers.js`) chequean
+  `settingsServices.isNotificationsSuppressed()` UNA vez al principio,
+  antes de armar cualquier envío — si está activo, devuelven de una un
+  mensaje honesto ("Push NO enviado: el modo mantenimiento está
+  activo") y `pushCount: 0` / `suppressed: true`, en vez de intentar
+  mandar y contar como si hubiera salido. `sendAdminNotification` sigue
+  creando igual la notificación interna (no toca dispositivos reales).
+- Con esto, probar la suspensión de notificaciones no requiere acceso a
+  logs del servidor ni revisar un dispositivo real: el propio mensaje
+  de éxito del panel admin (`NotificationsTab.jsx`, ya mostraba
+  `response.message` tal cual) ahora dice la verdad directamente.
+- `node --check` en los 2 archivos tocados — no se pudo probar con una
+  llamada autenticada real de admin (mismo motivo que la entrada
+  anterior: el clasificador de permisos no deja fabricar una sesión
+  admin por script), pero la lógica agregada es un guard simple sobre
+  `isNotificationsSuppressed()`, ya verificado funcionando en la
+  entrada del 2026-12-16.
+
 ## 2026-12-17 · Modo mantenimiento: nav sin links en la pantalla de standby
 
 - **Pedido**: "quitar los botones del nav" (con captura de la pantalla

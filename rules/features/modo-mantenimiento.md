@@ -51,6 +51,23 @@ variable de entorno — se togglea desde el panel admin sin deploy.
   (cron, broadcast admin, test-push, broadcast-push, guardar resultados
   de carrera) sin tocar ninguno de esos archivos. Loguea qué se hubiera
   mandado, para poder seguir probando la lógica de los disparadores.
+- **Fix encontrado al responder "si mando una notificación ahora, cómo
+  podés comprobar que no le llega a nadie"**: las dos funciones de
+  arriba, al suprimir, DEVUELVEN `{suppressed: true}` en vez de tirar
+  error — a propósito, para no romper el flujo de los disparadores. Pero
+  eso significa que un `Promise.allSettled`/`Promise.all` sobre esas
+  llamadas las ve como "cumplidas" igual, así que los 3 endpoints
+  admin-facing (`sendAdminNotification`, `sendTestPush`,
+  `sendBroadcastPush`) contaban "a cuántos se intentó mandar" sin
+  enterarse de que en realidad no se mandó nada — el panel admin mostraba
+  el mismo mensaje/conteo de éxito de siempre, sin ninguna señal de que
+  estaba suprimido. Fix: los 3 controllers chequean
+  `isNotificationsSuppressed()` UNA vez al principio, antes de armar
+  cualquier envío, y si está activo devuelven de una un mensaje honesto
+  ("Push NO enviado: el modo mantenimiento está activo") en vez de
+  intentar mandar y contar como si hubiera salido. `sendAdminNotification`
+  sigue creando igual la notificación IN-APP (no afecta a dispositivos
+  reales) — solo el conteo/mensaje del PUSH cambia.
 - `back/api/controllers/settings.api.controllers.js` +
   `back/api/routes/settings.api.routes.js` (nuevos):
   `GET /api/settings/maintenance-mode` (público — un visitante anónimo

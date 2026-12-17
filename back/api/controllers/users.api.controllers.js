@@ -304,6 +304,16 @@ async function sendTestPush(req, res) {
       return res.status(400).json({ message: "Usuario no encontrado o sin tokens registrados" });
     }
 
+    // Mismo motivo que en sendAdminNotification: chequear UNA vez antes de
+    // mandar nada, para que la respuesta diga la verdad en vez de
+    // "enviado" aunque fcm.services.js lo haya suprimido en silencio.
+    if (await settingsServices.isNotificationsSuppressed()) {
+      return res.status(200).json({
+        message: "Push NO enviado: el modo mantenimiento está activo.",
+        suppressed: true,
+      });
+    }
+
     const { sendPushNotification } = await import("../../services/fcm.services.js");
 
     const promises = user.fcmTokens.map(token =>
@@ -321,6 +331,14 @@ async function sendTestPush(req, res) {
 async function sendBroadcastPush(req, res) {
   try {
     const { title, body } = req.body;
+
+    // Mismo motivo que en sendTestPush/sendAdminNotification.
+    if (await settingsServices.isNotificationsSuppressed()) {
+      return res.status(200).json({
+        message: "Push masivo NO enviado: el modo mantenimiento está activo.",
+        suppressed: true,
+      });
+    }
 
     const users = await UsersServices.getUsers();
     const { sendPushNotification } = await import("../../services/fcm.services.js");
