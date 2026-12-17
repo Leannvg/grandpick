@@ -304,25 +304,25 @@ async function sendTestPush(req, res) {
       return res.status(400).json({ message: "Usuario no encontrado o sin tokens registrados" });
     }
 
-    // Mismo motivo que en sendAdminNotification: chequear UNA vez antes de
-    // mandar nada, para que la respuesta diga la verdad en vez de
-    // "enviado" aunque fcm.services.js lo haya suprimido en silencio.
-    if (await settingsServices.isNotificationsSuppressed()) {
-      return res.status(200).json({
-        message: "Push NO enviado: el modo mantenimiento está activo.",
-        suppressed: true,
-      });
-    }
-
+    // Pedido: "necesito que los admins sí reciban notificaciones, ya que
+    // estos van a poder hacer pruebas" — fcm.services.js ya filtra por
+    // cuenta admin cuando el modo está activo; acá solo se mira el
+    // resultado real de cada envío para que la respuesta diga la verdad.
     const { sendPushNotification } = await import("../../services/fcm.services.js");
 
     const promises = user.fcmTokens.map(token =>
       sendPushNotification(token, { title, body }, link ? { link } : {})
     );
 
-    await Promise.all(promises);
+    const resultados = await Promise.all(promises);
+    const suprimido = resultados.every(r => r?.suppressed);
 
-    res.status(200).json({ message: "Push de prueba enviado" });
+    res.status(200).json({
+      message: suprimido
+        ? "Push NO enviado: el modo mantenimiento está activo y este usuario no es admin."
+        : "Push de prueba enviado",
+      suppressed: suprimido,
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -332,32 +332,32 @@ async function sendBroadcastPush(req, res) {
   try {
     const { title, body } = req.body;
 
-    // Mismo motivo que en sendTestPush/sendAdminNotification.
-    if (await settingsServices.isNotificationsSuppressed()) {
-      return res.status(200).json({
-        message: "Push masivo NO enviado: el modo mantenimiento está activo.",
-        suppressed: true,
-      });
-    }
-
+    // Mismo motivo que en sendTestPush.
     const users = await UsersServices.getUsers();
     const { sendPushNotification } = await import("../../services/fcm.services.js");
 
     let envios = 0;
+    let suprimidos = 0;
 
     for (const u of users) {
       if (u.fcmTokens && u.fcmTokens.length > 0) {
         try {
           const promesas = u.fcmTokens.map(token => sendPushNotification(token, { title, body }));
-          await Promise.allSettled(promesas);
-          envios++;
+          const resultados = await Promise.allSettled(promesas);
+          const huboEnvioReal = resultados.some(r => r.status === "fulfilled" && !r.value?.suppressed);
+          if (huboEnvioReal) envios++;
+          else suprimidos++;
         } catch (e) {
           console.error("Fallo al enviar push a usuario " + u._id, e);
         }
       }
     }
 
-    res.status(200).json({ message: `Push masivo enviado, le llegó aprox a ${envios} usuarios activos` });
+    res.status(200).json({
+      message: suprimidos > 0
+        ? `Push masivo: le llegó a ${envios} (admins incluidos), se suprimió para ${suprimidos} por el modo mantenimiento.`
+        : `Push masivo enviado, le llegó aprox a ${envios} usuarios activos`,
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

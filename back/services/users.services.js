@@ -341,6 +341,25 @@ async function removeInvalidFcmToken(token) {
   );
 }
 
+// Pedido: modo mantenimiento — "necesito que los admins sí reciban
+// notificaciones, ya que estos van a poder hacer pruebas". fcm.services.js
+// solo recibe tokens sueltos (sendPushToMultipleTokens a veces junta
+// tokens de MUCHOS usuarios en un solo array — pushAutomation.services.js,
+// realtimeNotifications.services.js), así que el filtro por rol tiene que
+// resolverse acá, contra la colección real, no adivinando en el caller.
+// Devuelve el subconjunto de `tokens` que pertenece a una cuenta admin.
+async function filterAdminTokens(tokens) {
+  if (!tokens || tokens.length === 0) return [];
+
+  const admins = await users.find(
+    { rol: "admin", fcmTokens: { $in: tokens } },
+    { projection: { fcmTokens: 1 } }
+  ).toArray();
+
+  const adminTokenSet = new Set(admins.flatMap((a) => a.fcmTokens || []));
+  return tokens.filter((t) => adminTokenSet.has(t));
+}
+
 export {
   getUsers,
   getUserById,
@@ -356,5 +375,6 @@ export {
   resetPassword,
   addFcmToken,
   removeFcmToken,
-  removeInvalidFcmToken
+  removeInvalidFcmToken,
+  filterAdminTokens
 };

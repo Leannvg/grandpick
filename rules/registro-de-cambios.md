@@ -2,6 +2,37 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-17 · Modo mantenimiento: los admins sí reciben notificaciones push
+
+- Pedido: "necesito que los admins sí reciban notificaciones, ya que
+  estos van a poder hacer pruebas" — el corte de `fcm.services.js`
+  (entrada anterior) dejó de ser ciego (todo-o-nada) y pasa a filtrar
+  por rol.
+- Nuevo `filterAdminTokens(tokens)` en `back/services/users.services.js`:
+  dado un array de tokens FCM, devuelve el subconjunto que pertenece a
+  una cuenta `rol: "admin"` (una sola consulta `$in` + `Set`, no N
+  lookups). Es el único lugar donde se resuelve token → dueño → rol;
+  `fcm.services.js` no tiene ni necesita ese contexto por su cuenta.
+- `back/services/fcm.services.js`: `sendPushNotification` (un token)
+  ahora chequea si ESE token es de un admin antes de suprimir.
+  `sendPushToMultipleTokens` (un array que junta tokens de MUCHOS
+  usuarios a la vez — `pushAutomation.services.js`,
+  `realtimeNotifications.services.js`) filtra el array y le manda a
+  Firebase solo los tokens admin que queden; si no queda ninguno, no
+  llama a Firebase igual que antes.
+- Los 3 endpoints admin-facing (`sendAdminNotification`,
+  `sendTestPush`, `sendBroadcastPush`) tenían, de la entrada anterior,
+  un corte propio que bloqueaba TODO envío (admins incluidos) con solo
+  chequear el flag global — eso ya no sirve si los admins tienen que
+  recibir. Se sacó ese corte: ahora inspeccionan el resultado real de
+  cada envío (`r?.suppressed`) y arman un mensaje honesto ("Push: llegó
+  a N (admins incluidos), se suprimió para M") en vez de adivinar de
+  antemano.
+- `node --check` en los 4 archivos tocados. No se pudo probar con un
+  token FCM real de una cuenta admin (mismo motivo que la entrada
+  anterior: fabricar esa cuenta por script está bloqueado) — verificado
+  por lectura de código.
+
 ## 2026-12-17 · Fix: el panel admin decía "enviado" aunque la notificación estuviera suprimida
 
 - **Encontrado revisando el código** a raíz de la pregunta "si yo mando

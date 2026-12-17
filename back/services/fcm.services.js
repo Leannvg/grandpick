@@ -1,5 +1,5 @@
 import admin from "firebase-admin";
-import { removeInvalidFcmToken } from "./users.services.js";
+import { removeInvalidFcmToken, filterAdminTokens } from "./users.services.js";
 import { isNotificationsSuppressed } from "./settings.services.js";
 
 export const initFirebase = () => {
@@ -43,9 +43,19 @@ export const sendPushNotification = async (token, notification, data = {}) => {
     // hubiera mandado para poder seguir probando la lógica de los
     // disparadores (cron, broadcast, test-push, etc.) sin que le llegue
     // nada a ningún dispositivo real.
+    //
+    // Pedido después: "necesito que los admins sí reciban notificaciones,
+    // ya que estos van a poder hacer pruebas" — el corte deja de ser
+    // ciego: solo se suprime si el token NO es de una cuenta admin
+    // (`filterAdminTokens`, único lugar donde se resuelve token→rol,
+    // contra la colección real de Users).
     if (await isNotificationsSuppressed()) {
-        console.log("🚧 Notificación suprimida (modo mantenimiento):", { token, title: notification.title, body: notification.body });
-        return { suppressed: true };
+        const esDeAdmin = (await filterAdminTokens([token])).length > 0;
+        if (!esDeAdmin) {
+            console.log("🚧 Notificación suprimida (modo mantenimiento, no-admin):", { token, title: notification.title, body: notification.body });
+            return { suppressed: true };
+        }
+        console.log("✅ Notificación permitida (modo mantenimiento, cuenta admin):", { token, title: notification.title });
     }
 
     const message = {
@@ -85,10 +95,19 @@ export const sendPushNotification = async (token, notification, data = {}) => {
 export const sendPushToMultipleTokens = async (tokens, notification, data = {}) => {
     if (!tokens || tokens.length === 0) return;
 
-    // Mismo corte que sendPushNotification, ver comentario ahí.
+    // Mismo corte que sendPushNotification, ver comentario ahí — acá el
+    // filtro es sobre el ARRAY (este array suele juntar tokens de MUCHOS
+    // usuarios a la vez, ej. pushAutomation.services.js/
+    // realtimeNotifications.services.js, no son todos del mismo dueño).
+    let targetTokens = tokens;
     if (await isNotificationsSuppressed()) {
-        console.log("🚧 Notificaciones suprimidas (modo mantenimiento):", { count: tokens.length, title: notification.title, body: notification.body });
-        return { suppressed: true };
+        targetTokens = await filterAdminTokens(tokens);
+        const suprimidos = tokens.length - targetTokens.length;
+        console.log(`🚧 Modo mantenimiento: ${suprimidos} token(s) no-admin suprimido(s), ${targetTokens.length} de cuentas admin siguen.`);
+
+        if (targetTokens.length === 0) {
+            return { suppressed: true, successCount: 0, failureCount: suprimidos };
+        }
     }
 
     const message = {
@@ -105,7 +124,7 @@ export const sendPushToMultipleTokens = async (tokens, notification, data = {}) 
             }
         },
         data: data,
-        tokens: tokens
+        tokens: targetTokens
     };
 
     try {
@@ -118,7 +137,7 @@ export const sendPushToMultipleTokens = async (tokens, notification, data = {}) 
                 if (!resp.success) {
                     const error = resp.error;
                     if (error && (error.code === 'messaging/registration-token-not-registered' || error.code === 'messaging/invalid-registration-token')) {
-                        failedTokens.push(tokens[idx]);
+                        failedTokens.push(targetTokens[idx]);
                     }
                 }
             });

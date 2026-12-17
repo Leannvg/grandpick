@@ -23,6 +23,12 @@ variable de entorno — se togglea desde el panel admin sin deploy.
 - **Mismo flag para notificaciones**: el usuario pidió explícitamente
   que aplicara también a los push ("esto también aplica para las
   notificaciones... sin que le llegue nada a nadie").
+- **Excepción: a los admins SÍ les llegan notificaciones** ("necesito
+  que los admins sí reciban notificaciones, ya que estos van a poder
+  hacer pruebas") — el corte de push no es ciego, filtra por rol
+  (`filterAdminTokens` en `users.services.js`). El resto del modo
+  (login bloqueado, sesión cerrada, sitio en standby) sigue siendo
+  "todo no-admin afuera" sin excepciones.
 
 ## Backend
 
@@ -49,8 +55,16 @@ variable de entorno — se togglea desde el panel admin sin deploy.
   `admin.messaging()` si `isNotificationsSuppressed()` — single choke
   point real del SDK de Firebase, cubre los 5 disparadores existentes
   (cron, broadcast admin, test-push, broadcast-push, guardar resultados
-  de carrera) sin tocar ninguno de esos archivos. Loguea qué se hubiera
-  mandado, para poder seguir probando la lógica de los disparadores.
+  de carrera) sin tocar ninguno de esos archivos. **El corte filtra por
+  rol, no es ciego**: usa `filterAdminTokens()`
+  (`back/services/users.services.js`, resuelve token → dueño → rol
+  contra `Users`) para dejar pasar los tokens de cuentas admin y
+  suprimir el resto. En `sendPushNotification` (un token) decide
+  enviar/suprimir ese único token; en `sendPushToMultipleTokens` (un
+  array que suele traer tokens de MUCHOS usuarios a la vez —
+  `pushAutomation.services.js`, `realtimeNotifications.services.js`)
+  filtra el array antes de llamar a Firebase, mandando solo a los
+  tokens admin que queden. Loguea qué se hubiera mandado/filtrado.
 - **Fix encontrado al responder "si mando una notificación ahora, cómo
   podés comprobar que no le llega a nadie"**: las dos funciones de
   arriba, al suprimir, DEVUELVEN `{suppressed: true}` en vez de tirar
@@ -61,13 +75,15 @@ variable de entorno — se togglea desde el panel admin sin deploy.
   `sendBroadcastPush`) contaban "a cuántos se intentó mandar" sin
   enterarse de que en realidad no se mandó nada — el panel admin mostraba
   el mismo mensaje/conteo de éxito de siempre, sin ninguna señal de que
-  estaba suprimido. Fix: los 3 controllers chequean
-  `isNotificationsSuppressed()` UNA vez al principio, antes de armar
-  cualquier envío, y si está activo devuelven de una un mensaje honesto
-  ("Push NO enviado: el modo mantenimiento está activo") en vez de
-  intentar mandar y contar como si hubiera salido. `sendAdminNotification`
-  sigue creando igual la notificación IN-APP (no afecta a dispositivos
-  reales) — solo el conteo/mensaje del PUSH cambia.
+  estaba suprimido. Fix: los 3 controllers inspeccionan el resultado
+  REAL de cada envío (`r?.suppressed`) y arman un mensaje honesto
+  ("Push: llegó a N (admins incluidos), se suprimió para M") en vez de
+  contar "a cuántos se intentó". **No cortan de entrada** como en un
+  primer intento — eso también le hubiera bloqueado el push a los
+  admins; el filtro por rol vive solo en `fcm.services.js`.
+  `sendAdminNotification` sigue creando igual la notificación IN-APP
+  para todos (no afecta a dispositivos reales, y le sirve a los
+  no-admin para cuando puedan volver a loguearse).
 - `back/api/controllers/settings.api.controllers.js` +
   `back/api/routes/settings.api.routes.js` (nuevos):
   `GET /api/settings/maintenance-mode` (público — un visitante anónimo
@@ -149,3 +165,11 @@ con acceso completo (dashboard, navegación normal) todo el tiempo;
 `sendPushNotification` confirmado cortando antes de llegar a Firebase
 (log "suprimida", sin alcanzar el SDK); desactivar → todo vuelve a la
 normalidad.
+
+**No reproducido en vivo** (mismo motivo que la entrada del 2026-12-17
+en `rules/registro-de-cambios.md`): el filtro por admin de
+`filterAdminTokens`/el fix de conteo honesto de los 3 endpoints se
+verificaron por lectura de código, no con una llamada real con token
+FCM de un admin — crear/usar una cuenta admin con push real para esta
+prueba puntual hubiera requerido mutar roles por script, bloqueado por
+el clasificador de permisos.

@@ -1,6 +1,5 @@
 import { connectDB } from "../../services/db.services.js";
 import { ObjectId } from "mongodb";
-import { isNotificationsSuppressed } from "../../services/settings.services.js";
 
 export async function getMyNotifications(req, res) {
   try {
@@ -182,36 +181,40 @@ export async function sendAdminNotification(req, res) {
       // suprimía por el modo mantenimiento (esa función devuelve
       // {suppressed:true} en vez de tirar error, así que Promise.allSettled
       // lo veía como "fulfilled" igual) — el panel mostraba el mismo
-      // conteo de siempre, como si hubiera salido. Se chequea acá, UNA
-      // vez, antes de mandar nada, para que la respuesta sea honesta.
-      const pushSuprimido = await isNotificationsSuppressed();
+      // conteo de siempre, como si hubiera salido.
+      // Pedido después: "necesito que los admins sí reciban notificaciones,
+      // ya que estos van a poder hacer pruebas" — por eso NO se corta todo
+      // de una acá (eso también bloquearía a los admins): se deja que
+      // fcm.services.js filtre por cuenta admin, y acá se cuenta el
+      // resultado REAL de cada envío (users.api.controllers.js:
+      // sendTestPush/sendBroadcastPush).
+      const { sendPushNotification } = await import("../../services/fcm.services.js");
       let pushEnviadas = 0;
+      let pushSuprimidas = 0;
 
-      if (!pushSuprimido) {
-        const { sendPushNotification } = await import("../../services/fcm.services.js");
-
-        for (const u of users) {
-          if (u.fcmTokens && u.fcmTokens.length > 0) {
-            try {
-              const promesas = u.fcmTokens.map(token =>
-                sendPushNotification(token, { title, body: message }, { link: link || "/" })
-              );
-              await Promise.allSettled(promesas);
-              pushEnviadas++;
-            } catch (e) {
-              console.error("Error enviando push a " + u._id, e);
-            }
+      for (const u of users) {
+        if (u.fcmTokens && u.fcmTokens.length > 0) {
+          try {
+            const promesas = u.fcmTokens.map(token =>
+              sendPushNotification(token, { title, body: message }, { link: link || "/" })
+            );
+            const resultados = await Promise.allSettled(promesas);
+            const huboEnvioReal = resultados.some(r => r.status === "fulfilled" && !r.value?.suppressed);
+            if (huboEnvioReal) pushEnviadas++;
+            else pushSuprimidas++;
+          } catch (e) {
+            console.error("Error enviando push a " + u._id, e);
           }
         }
       }
 
       res.status(200).json({
-        message: pushSuprimido
-          ? "Notificación interna creada. Push NO enviado: el modo mantenimiento está activo."
+        message: pushSuprimidas > 0
+          ? `Notificación enviada. Push: llegó a ${pushEnviadas} (admins incluidos), se suprimió para ${pushSuprimidas} por el modo mantenimiento.`
           : "Notificación enviada correctamente",
         inAppCount: users.length,
         pushCount: pushEnviadas,
-        pushSuppressed: pushSuprimido,
+        pushSuppressedCount: pushSuprimidas,
       });
     } else {
       res.status(404).json({ message: "No se encontraron usuarios para enviar la notificación" });
