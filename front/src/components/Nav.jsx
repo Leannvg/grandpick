@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import NotificationsBell from "./NotificationsBell.jsx";
 import { getImageUrl, CLOUDINARY_DEFAULTS } from "../utils/cloudinary.js";
 
-function Nav({ onLogout, autenticado, esAdmin }) {
+function Nav({ onLogout, autenticado, esAdmin, minimal = false }) {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAtTop, setIsAtTop] = useState(true);
@@ -171,6 +171,10 @@ function Nav({ onLogout, autenticado, esAdmin }) {
               <img src={getImageUrl(CLOUDINARY_DEFAULTS.LOGO)} alt="GRANDPICK" height="32" />
             </Link>
 
+            {/* Pedido: modo mantenimiento — sin links de navegación en la
+                pantalla de standby, todos apuntan a rutas que no están
+                (caen al catch-all de Standby igual), queda solo el logo. */}
+            {!minimal && (
             <div className="d-flex align-items-center ms-auto d-lg-none nav-mobile">
               {/* NOTIFICACIONES MOBILE */}
               {autenticado && (
@@ -188,8 +192,10 @@ function Nav({ onLogout, autenticado, esAdmin }) {
                 <span className="navbar-toggler-icon"></span>
               </button>
             </div>
+            )}
 
             {/* NAV */}
+            {!minimal && (
             <div className="collapse navbar-collapse" id="mainNav">
               <ul className="navbar-nav ms-auto align-items-lg-center">
                 <li className="nav-item">
@@ -323,11 +329,12 @@ function Nav({ onLogout, autenticado, esAdmin }) {
                 )}
               </ul>
             </div>
+            )}
           </div>
         </nav>
 
 
-        {!isMobile.current && (
+        {!minimal && !isMobile.current && (
           <div
             className={`mega-menu-push-container d-none d-lg-block ${activeMenu ? 'is-active' : ''} ${!isAtTop ? 'is-floating-bar' : ''}`}
             onMouseEnter={() => {

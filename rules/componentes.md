@@ -12,7 +12,7 @@ correspondiente (ruta, props, para qué sirve, notas de reuso).
 
 | Componente | Ruta | Props | Para qué sirve |
 |---|---|---|---|
-| `Nav` | `components/Nav.jsx` | `onLogout`, `autenticado`, `esAdmin` | Navbar sticky + mega menús (F1 ACTUAL / TUTORIALES). Los ítems de cada mega menú se definen en `renderMegaMenu`. |
+| `Nav` | `components/Nav.jsx` | `onLogout`, `autenticado`, `esAdmin`, `minimal` (default `false`) | Navbar sticky + mega menús (F1 ACTUAL / TUTORIALES). Los ítems de cada mega menú se definen en `renderMegaMenu`. `minimal` oculta todo salvo el logo (toggle mobile, campana, links, mega-menús) — usado en la pantalla de standby del modo mantenimiento, ver `rules/features/modo-mantenimiento.md`. |
 | `Footer` | `components/Footer.jsx` | — | Pie de página. |
 | `BackButton` | `components/BackButton.jsx` | `to`, `text` | Botón "volver" (navega a `to`). |
 | `ProtectedRoute` | `components/ProtectedRoute.jsx` | `children`, `isAuthenticated`, `isAdmin`, `adminOnly` | Wrapper de rutas privadas en `App.jsx`. Redirige a login o home. |

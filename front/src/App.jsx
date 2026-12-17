@@ -181,7 +181,7 @@ function App() {
     <div className="app-wrapper">
       <NotificationsProvider userId={estaAutenticado ? userId : null}>
         <AuthListener />
-        <Nav onLogout={onLogout} autenticado={estaAutenticado} esAdmin={esAdmin}></Nav>
+        <Nav onLogout={onLogout} autenticado={estaAutenticado} esAdmin={esAdmin} minimal={showStandby}></Nav>
         <FloatingAlert
           show={alert?.show}
           message={alert?.message}

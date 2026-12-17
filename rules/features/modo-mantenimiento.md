@@ -72,14 +72,22 @@ variable de entorno — se togglea desde el panel admin sin deploy.
   antes de redirigir). `showStandby = maintenanceMode?.enabled && !esAdmin`
   apaga el banner (`GpHeroBanner`/`NextRaceCTA`, viven fuera de
   `<Routes>`, por `pathname` — si no se apagaban, seguían mostrando
-  datos reales de carrera arriba del Standby) y `Glossary`, y reemplaza
-  el árbol de rutas completo por solo `/login` + un catch-all a
-  `Standby` (`/register` queda deliberadamente afuera: dejar que se
-  registre gente nueva mientras el sitio no funciona de verdad es más
-  confuso que útil). El listener de `"auth:force-logout"` por socket
-  (ya existía) ahora también actualiza `maintenanceMode` en el cliente
-  que recibe el kick, antes de `onLogout()` — así el render siguiente ya
-  tiene el modo restringido sin esperar un segundo fetch.
+  datos reales de carrera arriba del Standby) y `Glossary`, pasa
+  `minimal={showStandby}` a `Nav` (deja solo el logo — pedido con
+  captura: los links del nav apuntaban a rutas no disponibles, caían
+  igual al catch-all), y reemplaza el árbol de rutas completo por solo
+  `/login` + un catch-all a `Standby` (`/register` queda
+  deliberadamente afuera: dejar que se registre gente nueva mientras el
+  sitio no funciona de verdad es más confuso que útil). El listener de
+  `"auth:force-logout"` por socket (ya existía) ahora también actualiza
+  `maintenanceMode` en el cliente que recibe el kick, antes de
+  `onLogout()` — así el render siguiente ya tiene el modo restringido
+  sin esperar un segundo fetch.
+- `front/src/components/Nav.jsx`: prop nueva `minimal` (default
+  `false`) — oculta el toggle mobile, la campana de notificaciones y
+  todo `.navbar-collapse` (links + mega-menús de F1 Actual/Tutoriales),
+  sin tocar la lógica existente de mega-menú/scroll/mobile. Queda solo
+  el logo.
 - `front/src/services/api.js`: rama nueva para `errorData?.maintenance === true`
   (paralela a la que ya existía para cuentas bloqueadas). Distingue dos
   casos: si YA había un `auth-token` (pestaña vieja que no estaba

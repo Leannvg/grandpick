@@ -2,6 +2,25 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-17 · Modo mantenimiento: nav sin links en la pantalla de standby
+
+- **Pedido**: "quitar los botones del nav" (con captura de la pantalla
+  de standby mostrando HOME/CALENDARIO/F1 ACTUAL/TUTORIALES/
+  REGISTRARSE/INICIAR SESIÓN) — todos esos links apuntan a rutas que no
+  están disponibles con el modo activo (caen igual al catch-all de
+  `Standby`), así que quedaban como botones muertos.
+- `Nav.jsx` suma una prop `minimal` (default `false`): oculta el toggle
+  mobile, la campana de notificaciones y todo el bloque
+  `.navbar-collapse` (los links + mega-menús) — queda solo el logo,
+  sin tocar la lógica existente de mega-menú/scroll/mobile. `App.jsx`
+  le pasa `minimal={showStandby}`. El link "Acceso administradores" de
+  `Standby.jsx` (ya existía) sigue siendo la forma de llegar a
+  `/login`.
+- Probado en el navegador (modo mantenimiento ya estaba activo en la
+  base compartida en el momento de probar, sin necesidad de togglearlo
+  por script): nav solo con el logo, resto de la pantalla sin cambios.
+  `npm run build` limpio.
+
 ## 2026-12-17 · Fix: mensaje equivocado al intentar loguearse con el modo mantenimiento activo
 
 - **Encontrado revisando el código** a raíz de la pregunta "¿qué le
