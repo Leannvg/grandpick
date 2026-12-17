@@ -116,6 +116,36 @@ Orden cronológico inverso (lo más nuevo arriba).
   (orden síncrono/microtask) y con `npm run build` limpio — no con una
   repetición end-to-end como el resto de la feature.
 
+## 2026-12-16 · Laboratorio: prototipo de login/registro con Google + verificación de mail
+
+- **Pedido**: "incorporar el inicio de sesión/registro a través de Google
+  para que se validen los mails de los usuarios, ya que hoy no hay ninguna
+  validación y se pueden crear cuentas con mails falsos" — y "hacer esta
+  modificación en el laboratorio para ver cómo funciona". Esta entrada es
+  solo la **Fase 1** (prototipo); no se tocó `back/`, ni `Login.jsx` /
+  `Register.jsx` / `App.jsx`, ni ninguna variable de entorno de producción.
+- Bloque nuevo al final de la pestaña **Prototipos** del lab
+  (`GoogleAuthPrototype.jsx` + `googleAuth.css`): 8 pantallas del flujo
+  (login, crear cuenta, último paso de país, "revisá tu mail", cuenta sin
+  verificar, `/verify-email` en 3 estados, perfil de cuenta Google, cuenta
+  vinculada), variantes del botón y vista escritorio/celular.
+- Botón de Google en dos modos: simulado (default) y el botón oficial de
+  Google Identity Services si hay `VITE_GOOGLE_CLIENT_ID` en `front/.env`
+  (decodifica el token solo en el navegador, sin backend).
+- Decisiones: se mantiene el registro con contraseña pero con verificación
+  de mail por link (Resend); cuentas existentes sin tocar, se vinculan por
+  mail si entran con Google.
+- Hallazgo: `CountrySelect` depende de una API externa con clave
+  (`VITE_API_COUNTRIES`) y rompe la pantalla si falta `front/.env`; el
+  prototipo usa `SearchableSelect` con lista fija de países.
+- Verificado con el dev server y un navegador automatizado: los 8
+  escenarios y el flujo completo (Google → país → perfil) sin errores de
+  consola; modo real probado solo con un Client ID falso (carga el script
+  y dibuja el botón), **sin probar el popup con una cuenta real**. `npm run
+  build` no compila el laboratorio, así que no sirve para validar esto.
+- Detalle completo, cómo probar el modo real y el plan de la Fase 2:
+  [features/login-google.md](./features/login-google.md).
+
 ## 2026-12-16 · Modo mantenimiento (standby de temporada baja)
 
 - **Pedido**: "terminó la temporada completa de F1... queremos poner

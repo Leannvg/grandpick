@@ -100,6 +100,15 @@ evitar reinventar algo que ya está hecho. Entry point HTML separado
   `src/lab/assets/` y se commitean igual que el resto del laboratorio
   (cero impacto en producción, pero así Julieta ve la misma foto de
   muestra sin pedirla).
+  - Prototipo de **login/registro con Google + verificación de mail**
+    (`sections/GoogleAuthPrototype.jsx` + `googleAuth.css`): 8 pantallas
+    mock con las clases reales de auth. Variable de entorno **opcional**
+    `VITE_GOOGLE_CLIENT_ID` en `front/.env` (ignorado por git): si está,
+    muestra el botón oficial de Google; si no, un botón simulado. Ver
+    [features/login-google.md](./features/login-google.md).
+  - Ojo con `CountrySelect` en el lab: depende de una API externa con clave
+    (`VITE_API_COUNTRIES`) y rompe la pantalla si falta `front/.env`; en los
+    prototipos usar `SearchableSelect` con una lista fija.
 
 ## Agentes de Claude Code (nivel proyecto)
 

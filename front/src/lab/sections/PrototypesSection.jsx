@@ -1,5 +1,6 @@
 import GpHeroPrototype from "./GpHeroPrototype.jsx";
 import PredictionCardsPrototype from "./PredictionCardsPrototype.jsx";
+import GoogleAuthPrototype from "./GoogleAuthPrototype.jsx";
 import australiaPhoto from "../assets/australia.jpg";
 import brasilPhoto from "../assets/brasil.jpg";
 import lasVegasPhoto from "../assets/lasvegas.jpg";
@@ -261,6 +262,32 @@ function PrototypesSection() {
           contra el backend).
         </p>
         <PredictionCardsPrototype />
+      </div>
+
+      {/* Sin .lab-specimen a propósito (overflow:hidden recortaría el menú
+          del selector de país y el selector de cuenta simulado). */}
+      <div className="lab-block">
+        <h2 className="lab-block-title">Iniciar sesión / registrarse con Google + verificación de mail</h2>
+        <p className="lab-prose" style={{ marginBottom: 14 }}>
+          Pedido: "incorporar el inicio de sesión/registro a través de Google
+          para que se validen los mails de los usuarios, ya que hoy se pueden
+          crear cuentas con mails falsos". Prototipo del flujo completo con
+          las pantallas reales de auth (<code>.auth-*</code>,{" "}
+          <code>.gp-input-group</code>, <code>.submit-btn</code>,{" "}
+          <code>PasswordInput</code>, <code>SearchableSelect</code> con una
+          lista fija de países, porque <code>CountrySelect</code> depende de
+          una API externa con clave) y datos mock: Google (el mail llega verificado, solo se pide el país), el
+          registro con contraseña que ahora exige confirmar el mail por link,
+          la cuenta vieja que se vincula por mail y cómo queda el perfil de
+          una cuenta de Google (sin "Cambiar contraseña", con el mail de solo
+          lectura). El botón tiene dos modos: simulado (default) y el botón
+          oficial de Google si hay <code>VITE_GOOGLE_CLIENT_ID</code> en{" "}
+          <code>front/.env</code> — en ese caso se ve qué datos entrega Google
+          de verdad, sin pasar por el backend. Cómo probarlo y qué falta
+          para llevarlo a producción:{" "}
+          <code>rules/features/login-google.md</code>.
+        </p>
+        <GoogleAuthPrototype />
       </div>
 
       {/* Pedido: "no armemos todo tan separado, hagamos una home en una
