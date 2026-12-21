@@ -56,8 +56,66 @@ async function isNotificationsSuppressed() {
   return enabled;
 }
 
+// Pedido: "la home y predicciones quedan sin banner cuando no hay
+// próxima carrera (terminó la temporada y todavía no cargamos la
+// siguiente)" — fase elegida a mano por un admin (mismo patrón que
+// arriba, NO inferida por fecha: "vacaciones" es un concepto de
+// calendario humano, no algo que salga limpio de los datos). "none" es
+// el default y mantiene el comportamiento actual (sin banner).
+const SEASON_PHASE_KEY = "seasonPhase";
+const SEASON_PHASES = ["none", "pre", "post", "vacaciones"];
+const DEFAULT_SEASON_PHASE_MESSAGES = {
+  pre: "La próxima temporada está en camino. ¡Prepará tus predicciones!",
+  post: "La temporada terminó. ¡Gracias por participar, nos vemos pronto!",
+  vacaciones: "Estamos de vacaciones. Volvemos con todo para la próxima temporada.",
+};
+
+let cachedPhase = null;
+let cachedPhaseAt = 0;
+
+async function getSeasonPhase() {
+  const now = Date.now();
+  if (cachedPhase && (now - cachedPhaseAt) < CACHE_TTL_MS) {
+    return cachedPhase;
+  }
+
+  const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
+  const phase = SEASON_PHASES.includes(doc?.phase) ? doc.phase : "none";
+  cachedPhase = {
+    phase,
+    message: doc?.message || DEFAULT_SEASON_PHASE_MESSAGES[phase] || "",
+  };
+  cachedPhaseAt = now;
+
+  return cachedPhase;
+}
+
+async function setSeasonPhase({ phase, message, adminId }) {
+  if (!SEASON_PHASES.includes(phase)) {
+    throw new Error(`Fase inválida: ${phase}`);
+  }
+
+  await settings.updateOne(
+    { key: SEASON_PHASE_KEY },
+    {
+      $set: {
+        phase,
+        message: message || DEFAULT_SEASON_PHASE_MESSAGES[phase] || "",
+        updatedAt: new Date(),
+        updatedBy: adminId,
+      },
+    },
+    { upsert: true }
+  );
+
+  cachedPhase = null;
+}
+
 export {
   getMaintenanceMode,
   setMaintenanceMode,
   isNotificationsSuppressed,
+  getSeasonPhase,
+  setSeasonPhase,
+  SEASON_PHASES,
 };

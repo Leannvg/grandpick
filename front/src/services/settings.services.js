@@ -12,7 +12,21 @@ async function updateMaintenanceMode(enabled, message) {
     });
 }
 
+async function getSeasonPhase() {
+    return apiFetch("/api/settings/season-phase");
+}
+
+async function updateSeasonPhase(phase, message) {
+    return apiFetch("/api/settings/season-phase", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phase, message }),
+    });
+}
+
 export default {
     getMaintenanceMode,
     updateMaintenanceMode,
+    getSeasonPhase,
+    updateSeasonPhase,
 }

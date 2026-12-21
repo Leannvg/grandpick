@@ -1,11 +1,40 @@
 import { Link } from "react-router-dom";
-import { useNextRace } from "../hooks/useNextRace";
+import { useNextRace, useSeasonPhase } from "../hooks/useNextRace";
 import { formatRaceDate, getFlagEmoji } from "../utils/helpers";
+
+// Mismo criterio que GpHeroBanner.jsx — ver ese archivo para el porqué.
+const PHASE_ICON = {
+    pre: "bi-flag-fill",
+    post: "bi-trophy-fill",
+    vacaciones: "bi-sun-fill",
+};
+const PHASE_TITLE = {
+    pre: "Pre-temporada",
+    post: "Temporada finalizada",
+    vacaciones: "De vacaciones",
+};
 
 function NextRaceCTA() {
     const { race, countryName, timeLeft, status } = useNextRace();
+    const seasonPhase = useSeasonPhase(!race);
 
-    if (!race) return null;
+    if (!race) {
+        if (seasonPhase.phase === "none") return null;
+
+        return (
+            <section className="nr-cta nr-cta--phase">
+                <div className="nr-cta__container container">
+                    <i className={`bi ${PHASE_ICON[seasonPhase.phase] || "bi-cone-striped"} nr-cta__phase-icon`}></i>
+                    <div className="nr-cta__phase-text">
+                        <span className="nr-cta__phase-title">{PHASE_TITLE[seasonPhase.phase] || "Estamos preparando todo"}</span>
+                        {seasonPhase.message && (
+                            <span className="nr-cta__phase-message">{seasonPhase.message}</span>
+                        )}
+                    </div>
+                </div>
+            </section>
+        );
+    }
 
     // Mismas 3 claves que el chip de sesión del calendario/historial
     // (qualy/sprint/race), para colorear igual en todo el sitio.

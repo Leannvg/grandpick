@@ -14,6 +14,7 @@ import UsersTable from "./../../components/dashboardTabs/UsersTable.jsx";
 import TeamsDriversAdmin from "./../../components/dashboardTabs/Assignments.jsx";
 import NotificationsTab from "./../../components/dashboardTabs/NotificationsTab.jsx";
 import MaintenanceTab from "./../../components/dashboardTabs/MaintenanceTab.jsx";
+import SeasonPhaseTab from "./../../components/dashboardTabs/SeasonPhaseTab.jsx";
 import LoaderCar from "../../components/LoaderCar.jsx";
 import LoaderSpinner from "../../components/LoaderSpinner.jsx";
 
@@ -30,6 +31,7 @@ const TABS = {
   ASSIGNMENTS: "Asignaciones",
   NOTIFICATIONS: "Comunicados",
   MAINTENANCE: "Mantenimiento",
+  SEASON_PHASE: "Fase de temporada",
 };
 
 
@@ -401,6 +403,8 @@ function Dashboard() {
         return <NotificationsTab users={users} />;
       case TABS.MAINTENANCE:
         return <MaintenanceTab />;
+      case TABS.SEASON_PHASE:
+        return <SeasonPhaseTab />;
       default:
         return <p>Seleccioná una pestaña.</p>;
     }
@@ -433,7 +437,7 @@ function Dashboard() {
             ))}
           </div>
 
-          {activeTab !== TABS.NOTIFICATIONS && activeTab !== TABS.MAINTENANCE && (
+          {activeTab !== TABS.NOTIFICATIONS && activeTab !== TABS.MAINTENANCE && activeTab !== TABS.SEASON_PHASE && (
             <div className="admin-filters-bar">
               <div className="admin-filters-left">
                 <div className={`admin-input-group ${[TABS.ASSIGNMENTS].includes(activeTab) ? 'disabled' : ''}`}>
@@ -501,7 +505,7 @@ function Dashboard() {
         </div>
 
         <div className="admin-tab-content">
-          {activeTab !== TABS.NOTIFICATIONS && activeTab !== TABS.MAINTENANCE && (
+          {activeTab !== TABS.NOTIFICATIONS && activeTab !== TABS.MAINTENANCE && activeTab !== TABS.SEASON_PHASE && (
             <div className="admin-scroll-warning">
               <i className="bi bi-arrow-left-right"></i>
               <span>Desliza horizontalmente para ver la tabla completa</span>

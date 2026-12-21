@@ -9,6 +9,12 @@
 // corta: fecha, título, 2-3 líneas de qué cambió y por qué.
 export const DESIGN_CHANGELOG = [
   {
+    date: "2026-12-21",
+    title: "Banners de fase de temporada (pre/post/vacaciones)",
+    summary:
+      "Cuando no hay próxima carrera cargada (fin de temporada), el banner de Home/Predicciones y la barra del resto de páginas dejaban de mostrar nada. Ahora, si un admin eligió una fase (pre-temporada/post-temporada/vacaciones), se ve un ícono + título + mensaje con el mismo degradado que ya usaba el banner sin foto de circuito.",
+  },
+  {
     date: "2026-11-20",
     title: "Podio de usuarios: nuevas ilustraciones de 2º y 3º",
     summary:

@@ -8,4 +8,8 @@ route.route("/api/settings/maintenance-mode")
     .get(SettingsController.getMaintenanceStatus)
     .patch(autenticado, admin, SettingsController.updateMaintenanceMode)
 
+route.route("/api/settings/season-phase")
+    .get(SettingsController.getSeasonPhaseStatus)
+    .patch(autenticado, admin, SettingsController.updateSeasonPhase)
+
 export default route;

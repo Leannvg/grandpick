@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import racesServices from "../services/races.services";
 import * as countriesServices from "../services/countries.services";
+import settingsServices from "../services/settings.services";
 import { computeRaceState } from "../utils/helpers";
 import { onSocketReady } from "../socket";
 
@@ -127,4 +128,27 @@ export function useNextRace() {
     const { timeLeft, status } = useRaceCountdown(race);
 
     return { race, countryName, timeLeft, status };
+}
+
+/**
+ * Pedido: "la home y predicciones quedan sin banner cuando no hay
+ * próxima carrera (terminó la temporada y todavía no cargamos la
+ * siguiente)". Fase elegida a mano por un admin
+ * (back/services/settings.services.js, mismo patrón que
+ * maintenanceMode) — acá solo se pide cuando hace falta (`enabled`:
+ * GpHeroBanner/NextRaceCTA la piden solo si `!race`, no en cada carga
+ * con carrera real). `phase: "none"` es el default — ningún fallback,
+ * mismo comportamiento que antes de este cambio.
+ */
+export function useSeasonPhase(enabled) {
+    const [seasonPhase, setSeasonPhase] = useState({ phase: "none", message: "" });
+
+    useEffect(() => {
+        if (!enabled) return;
+        settingsServices.getSeasonPhase()
+            .then(setSeasonPhase)
+            .catch((err) => console.error("Error cargando fase de temporada:", err));
+    }, [enabled]);
+
+    return seasonPhase;
 }

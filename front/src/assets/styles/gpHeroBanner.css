@@ -48,6 +48,28 @@
   background: linear-gradient(135deg, var(--color-accent, #3975A2), var(--color-dark-blue, #081D2B));
 }
 
+/* Pedido: "la home y predicciones quedan sin banner cuando no hay
+   próxima carrera" — fallback para las fases de temporada (pre/post/
+   vacaciones, elegidas a mano desde el panel admin, ver
+   GpHeroBanner.jsx/useSeasonPhase). Mismo .gp-hero-banner--fallback de
+   arriba (sin foto de circuito), solo título + ícono + mensaje, sin
+   countdown/horarios/CTA de predecir. */
+.gp-hero-banner__hero--phase {
+  min-height: 420px;
+}
+
+.gp-hero-banner__phase-icon {
+  font-size: 2.5rem;
+  opacity: 0.9;
+}
+
+.gp-hero-banner__phase-message {
+  margin: 0;
+  max-width: 480px;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
 .gp-hero-banner__overlay {
   position: absolute;
   inset: 0;

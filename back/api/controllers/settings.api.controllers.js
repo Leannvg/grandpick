@@ -45,7 +45,37 @@ async function updateMaintenanceMode(req, res) {
   }
 }
 
+// Pública: Home/Predicciones/resto de páginas necesitan saber qué fase
+// mostrar cuando no hay próxima carrera, ANTES de loguearse incluso.
+async function getSeasonPhaseStatus(req, res) {
+  try {
+    const { phase, message } = await settingsServices.getSeasonPhase();
+    res.status(200).json({ phase, message });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+}
+
+async function updateSeasonPhase(req, res) {
+  try {
+    const { phase, message } = req.body;
+
+    await settingsServices.setSeasonPhase({
+      phase,
+      message,
+      adminId: req.usuario.id,
+    });
+
+    res.status(200).json({ message: "Fase de temporada actualizada." });
+  } catch (err) {
+    const status = err.message?.startsWith("Fase inválida") ? 400 : 500;
+    res.status(status).json({ message: err.message });
+  }
+}
+
 export {
   getMaintenanceStatus,
   updateMaintenanceMode,
+  getSeasonPhaseStatus,
+  updateSeasonPhase,
 };

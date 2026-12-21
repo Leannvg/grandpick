@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useNextRace } from "../hooks/useNextRace";
+import { useNextRace, useSeasonPhase } from "../hooks/useNextRace";
 import { useModalPhase } from "../hooks/useModalPhase";
 import { useEscapeKey } from "../hooks/useEscapeKey";
 import racesServices from "../services/races.services";
@@ -19,6 +19,21 @@ const SESSION_LABEL = {
   qualy: "la clasificación",
   sprint: "el sprint",
   race: "la carrera",
+};
+
+// Pedido: "la home y predicciones quedan sin banner cuando no hay
+// próxima carrera" — fallback para las 3 fases elegibles a mano desde
+// el panel admin (ver useSeasonPhase, settings.services.js). Sin ícono
+// ni título para "none": ese caso sigue devolviendo null, como antes.
+const PHASE_ICON = {
+  pre: "bi-flag-fill",
+  post: "bi-trophy-fill",
+  vacaciones: "bi-sun-fill",
+};
+const PHASE_TITLE = {
+  pre: "Pre-temporada",
+  post: "Temporada finalizada",
+  vacaciones: "De vacaciones",
 };
 
 /**
@@ -42,6 +57,7 @@ const SESSION_LABEL = {
  */
 function GpHeroBanner({ variant = "home", userId = null }) {
   const { race, countryName, timeLeft, status } = useNextRace();
+  const seasonPhase = useSeasonPhase(!race);
   const [sessions, setSessions] = useState([]);
   const [practices, setPractices] = useState([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -153,7 +169,25 @@ function GpHeroBanner({ variant = "home", userId = null }) {
     else setDragY(0);
   };
 
-  if (!race) return null;
+  if (!race) {
+    if (seasonPhase.phase === "none") return null;
+
+    return (
+      <div className="gp-hero-banner">
+        <div className="gp-hero-banner__hero gp-hero-banner--fallback gp-hero-banner__hero--phase">
+          <div className="gp-hero-banner__bg"></div>
+          <div className="gp-hero-banner__overlay"></div>
+          <div className="gp-hero-banner__content">
+            <i className={`bi ${PHASE_ICON[seasonPhase.phase] || "bi-cone-striped"} gp-hero-banner__phase-icon`}></i>
+            <h2 className="gp-hero-banner__title">{PHASE_TITLE[seasonPhase.phase] || "Estamos preparando todo"}</h2>
+            {seasonPhase.message && (
+              <p className="gp-hero-banner__phase-message">{seasonPhase.message}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const circuitId = race.circuit?._id;
   const circuitZone = race.circuit?.timezone || "UTC";

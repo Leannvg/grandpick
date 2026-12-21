@@ -2,6 +2,36 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-21 · Banners de fase de temporada (pre/post/vacaciones)
+
+- Pedido: "la home y la página de predicción ahora no tienen banner
+  porque no hay carreras próximas, todavía no cargamos el calendario
+  2027... que no quede vacío" — `GpHeroBanner.jsx`/`NextRaceCTA.jsx`
+  hacían `if (!race) return null` cuando no había próxima carrera
+  cargada. Ver `rules/features/banner-fase-de-temporada.md` para el
+  detalle completo.
+- Decisión (preguntada al usuario): la fase (pre-temporada/
+  post-temporada/vacaciones) se elige a mano desde el panel admin,
+  igual que `maintenanceMode` — no se infiere por fecha ("vacaciones"
+  es un concepto de calendario humano, no algo que salga limpio de los
+  datos).
+- Nueva key `seasonPhase` en `Settings` (`back/services/settings.services.js`)
+  + `GET/PATCH /api/settings/season-phase`
+  (`settings.api.controllers.js`/`settings.api.routes.js`).
+- `GpHeroBanner.jsx`/`NextRaceCTA.jsx`: con `phase !== "none"` muestran
+  un fallback (ícono + título + mensaje) reusando el degradado que ya
+  existía para cuando no hay foto de circuito, en vez de no renderizar
+  nada. Con `"none"` (default) siguen sin mostrar nada, igual que
+  antes.
+- Nueva tab de admin `SeasonPhaseTab.jsx` (`Dashboard.jsx`) para elegir
+  la fase y el mensaje, sin deploy.
+- `node --check` en el back, `npm run build` en el front. Verificado
+  visualmente en local forzando temporalmente el valor del hook (sin
+  tocar la base de datos), revertido antes de commitear — no se probó
+  end-to-end con el panel admin real (mismo motivo que otras entradas
+  de modo mantenimiento: evitar repetir un bloqueo del clasificador de
+  permisos por mutar un flag de `Settings` fuera del panel).
+
 ## 2026-12-17 · Modo mantenimiento: los admins sí reciben notificaciones push
 
 - Pedido: "necesito que los admins sí reciban notificaciones, ya que
