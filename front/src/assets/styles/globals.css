@@ -452,6 +452,34 @@ p {
   opacity: 0.85;
 }
 
+/* Pedido: "agregar lo de subir imagen por fase" — mismo .nr-cta de
+   siempre, con una foto real de fondo en vez del `--color-accent`
+   sólido (overlay oscuro propio para que el texto blanco siga
+   legible, igual intención que `.gp-hero-banner__overlay`). */
+.nr-cta--phase-photo {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.nr-cta__phase-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nr-cta__phase-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 15, 25, .55);
+}
+
+.nr-cta--phase-photo .nr-cta__container {
+  position: relative;
+}
+
 .nr-cta__session-tag {
   background-color: rgba(255, 255, 255, 0.1);
   color: #fff;

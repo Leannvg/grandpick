@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useNextRace, useSeasonPhase } from "../hooks/useNextRace";
 import { formatRaceDate, getFlagEmoji } from "../utils/helpers";
+import { getImageUrl } from "../utils/cloudinary";
 
 // Mismo criterio que GpHeroBanner.jsx — ver ese archivo para el porqué.
 const PHASE_ICON = {
@@ -21,8 +22,21 @@ function NextRaceCTA() {
     if (!race) {
         if (seasonPhase.phase === "none") return null;
 
+        // Pedido: "agregar lo de subir imagen por fase" — mismo criterio
+        // que GpHeroBanner.jsx: con imagen cargada, de fondo (con su
+        // propio overlay para que el texto siga siendo legible).
         return (
-            <section className="nr-cta nr-cta--phase">
+            <section className={`nr-cta nr-cta--phase ${seasonPhase.image ? "nr-cta--phase-photo" : ""}`}>
+                {seasonPhase.image && (
+                    <>
+                        <img
+                            className="nr-cta__phase-bg"
+                            src={getImageUrl(seasonPhase.image, 1600, "empty", "auto:best")}
+                            alt=""
+                        />
+                        <div className="nr-cta__phase-overlay"></div>
+                    </>
+                )}
                 <div className="nr-cta__container container">
                     <i className={`bi ${PHASE_ICON[seasonPhase.phase] || "bi-cone-striped"} nr-cta__phase-icon`}></i>
                     <div className="nr-cta__phase-text">

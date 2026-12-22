@@ -34,6 +34,27 @@ async function removeSeasonPhaseScheduleEntry(entryId) {
     });
 }
 
+async function getSeasonPhaseImages() {
+    return apiFetch("/api/settings/season-phase/images");
+}
+
+// Sin header de Content-Type a propósito: con FormData, fetch arma el
+// multipart/form-data con el boundary correcto solo si no se lo pisa acá.
+async function uploadSeasonPhaseImage(phase, file) {
+    const formData = new FormData();
+    formData.append("image", file);
+    return apiFetch(`/api/settings/season-phase/images/${phase}`, {
+        method: "POST",
+        body: formData,
+    });
+}
+
+async function deleteSeasonPhaseImage(phase) {
+    return apiFetch(`/api/settings/season-phase/images/${phase}`, {
+        method: "DELETE",
+    });
+}
+
 export default {
     getMaintenanceMode,
     updateMaintenanceMode,
@@ -41,4 +62,7 @@ export default {
     getSeasonPhaseSchedule,
     addSeasonPhaseScheduleEntry,
     removeSeasonPhaseScheduleEntry,
+    getSeasonPhaseImages,
+    uploadSeasonPhaseImage,
+    deleteSeasonPhaseImage,
 }

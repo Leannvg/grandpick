@@ -141,7 +141,7 @@ export function useNextRace() {
  * mismo comportamiento que antes de este cambio.
  */
 export function useSeasonPhase(enabled) {
-    const [seasonPhase, setSeasonPhase] = useState({ phase: "none", message: "" });
+    const [seasonPhase, setSeasonPhase] = useState({ phase: "none", message: "", image: null });
 
     useEffect(() => {
         if (!enabled) return;

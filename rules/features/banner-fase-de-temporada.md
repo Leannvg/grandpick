@@ -46,57 +46,77 @@ entrada activa, fase `"none"` (sin banner). Verificado con una prueba
 pura de la función (`computeEffectivePhase`, casos de límite:
 solapamiento, sin fecha de fin, agenda vacía) — ver "Probado".
 
+## Decisión 3: una imagen por FASE, no por entrada de la agenda
+
+Pedido después: "agregar lo de subir imagen por fase, que siempre se
+utilice la misma... cuando vuelva a subir se reemplace nada más, para
+no subir infinitas" — la imagen se guarda en `images.<fase>` (un slot
+por `pre`/`post`/`vacaciones`, reusado por TODAS las entradas de la
+agenda con esa fase), no un campo en cada entrada. Subir una nueva para
+una fase reusa `resolveImage` (`back/middleware/helpers.middleware.js`
+— el mismo helper que ya usa `CircuitForm`/`circuits.api.controllers.js`
+para `banner_img`): si ya había imagen, la borra de Cloudinary antes de
+subir la nueva, así nunca se acumulan versiones viejas.
+
 ## Backend
 
 - `back/services/settings.services.js`: key `seasonPhase` en
-  `Settings` — `{ key, schedule: [{ id, phase, message, startsAt,
-  endsAt, createdAt, createdBy }] }`. `phase` uno de
-  `"none" | "pre" | "post" | "vacaciones"` (`"none"` solo como
-  resultado de "sin entrada activa", no se programa una entrada con
-  esa fase).
-  - `getSeasonPhase()` → fase efectiva ahora mismo (cache en memoria
-    5s, mismo patrón que `getMaintenanceMode`) — es lo único público.
+  `Settings` — `{ key, schedule: [...], images: { pre, post,
+  vacaciones } }`. `phase` uno de `"none" | "pre" | "post" |
+  "vacaciones"` (`"none"` solo como resultado de "sin entrada activa",
+  no se programa una entrada ni se sube imagen con esa fase).
+  - `getSeasonPhase()` → fase efectiva ahora mismo + `image` de esa
+    fase (cache en memoria 5s, mismo patrón que `getMaintenanceMode`)
+    — es lo único público.
   - `getSeasonPhaseSchedule()` → agenda completa (admin), sin cache.
   - `addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, adminId })`
     → valida el enum y las fechas (`endsAt` debe ser posterior a
     `startsAt` si se manda), `$push` con `upsert`, invalida cache.
   - `removeSeasonPhaseScheduleEntry(entryId)` → `$pull` por `id`,
     invalida cache. No hay "editar" — se borra y se vuelve a cargar.
+  - `getSeasonPhaseImages()` → `{ pre, post, vacaciones }` (public_id
+    de Cloudinary o `null` cada una), para precargar el panel.
+  - `setSeasonPhaseImage(phase, imagePublicId, adminId)` → `$set` en
+    `images.<fase>`, invalida cache.
 - `back/api/controllers/settings.api.controllers.js`:
-  `getSeasonPhaseStatus` (público, fase efectiva solamente — nunca
+  `getSeasonPhaseStatus` (público, fase efectiva + imagen — nunca
   expone la agenda completa a un visitante anónimo) +
   `getSeasonPhaseSchedule`/`addSeasonPhaseScheduleEntry`/
-  `removeSeasonPhaseScheduleEntry` (admin).
+  `removeSeasonPhaseScheduleEntry`/`getSeasonPhaseImages`/
+  `uploadSeasonPhaseImage`/`deleteSeasonPhaseImage` (admin).
+  `uploadSeasonPhaseImage` arma `currentImage` desde
+  `getSeasonPhaseImages()[phase]` y se lo pasa a `resolveImage` — ahí
+  vive el "reemplazar, no acumular".
 - `back/api/routes/settings.api.routes.js`: `GET /api/settings/season-phase`
   (público) + `GET/POST /api/settings/season-phase/schedule` +
-  `DELETE /api/settings/season-phase/schedule/:entryId` (admin).
+  `DELETE /api/settings/season-phase/schedule/:entryId` +
+  `GET /api/settings/season-phase/images` +
+  `POST/DELETE /api/settings/season-phase/images/:phase`
+  (`multerControl.single("image")` en el `POST`, admin).
 
 ## Frontend
 
 - `front/src/hooks/useNextRace.js`: `useSeasonPhase(enabled)` — pide
-  solo la fase efectiva (`GET /api/settings/season-phase`, sin cambios
-  en su forma `{ phase, message }`) solo si `enabled`, para no pedirla
-  en cada carga cuando ya hay una carrera real. **El contrato público
-  no cambió con la agenda** — `GpHeroBanner`/`NextRaceCTA` no se
-  tocaron en esta vuelta, solo el lado de gestión admin.
-- `GpHeroBanner.jsx`/`NextRaceCTA.jsx`: sin cambios respecto a la
-  entrada anterior — mismo fallback (ícono + título + mensaje,
-  reusando `.gp-hero-banner--fallback`/`.nr-cta--phase`) cuando
-  `phase !== "none"`.
-- `front/src/components/dashboardTabs/SeasonPhaseTab.jsx` (reescrito):
-  ahora gestiona la agenda completa — lista de entradas programadas
-  (fase, desde/hasta, mensaje, botón eliminar con `confirmDialog`) +
-  formulario para agregar una nueva (selector de fase, `datetime-local`
-  desde/hasta, mensaje con default por fase). Muestra además la fase
-  efectiva actual como badge, de solo lectura (sale de la agenda, no
-  se edita directo).
+  solo la fase efectiva (`GET /api/settings/season-phase` →
+  `{ phase, message, image }`) solo si `enabled`, para no pedirla en
+  cada carga cuando ya hay una carrera real.
+- `GpHeroBanner.jsx`/`NextRaceCTA.jsx`: con `seasonPhase.image`
+  cargada, usan una foto real de fondo (mismo `getImageUrl` que la
+  foto de circuito, con overlay propio) en vez del degradado
+  `--fallback`; sin imagen, mismo degradado + ícono de antes.
+- `front/src/components/dashboardTabs/SeasonPhaseTab.jsx`: suma una
+  sección "Imagen de fondo por fase" — 3 filas (pre/post/vacaciones),
+  cada una con vista previa (si hay), `UploadImage` (componente
+  reusado, ya usado por `CircuitForm`/`FloatingEditProfile`) +
+  "Guardar" (sube/reemplaza) + "Quitar" (vuelve al degradado).
 
 ## Qué NO se tocó
 
 - No hay inferencia automática de fecha para elegir la fase — queda
   100% a criterio del admin, ver la decisión arriba.
-- No se agregaron fotos/ilustraciones nuevas — el fallback es el mismo
-  degradado + ícono que ya usa el banner sin foto de circuito.
+- No se creó ningún mecanismo nuevo de subida de imágenes — se reusa
+  `resolveImage`/Cloudinary tal cual ya funciona para `banner_img` de
+  circuitos, incluida la lógica de reemplazo.
 
 ## Probado
 
@@ -114,13 +134,20 @@ solapamiento, sin fecha de fin, agenda vacía) — ver "Probado".
   post→vacaciones→pre, momento dentro de cada una, justo en el límite
   entre dos, mucho después de la última con `endsAt` nulo, agenda
   vacía) — todos los resultados correctos.
-- `node --check` en los 3 archivos de back tocados, `npm run build` en
-  front.
+- `computeEffectivePhase()` extendida con `image`: misma prueba pura,
+  sumando casos con/sin `images.<fase>` cargada — resultado `image`
+  correcto en los tres casos (con imagen, sin imagen, agenda vacía).
+- `node --check` en los archivos de back tocados, `npm run build` en
+  front (ambas rondas, agenda + imagen por fase).
 
 **No probado end-to-end con el panel admin real** (`SeasonPhaseTab` →
-`POST/DELETE /api/settings/season-phase/schedule`) — mismo motivo que
-otras entradas de esta sesión: escribir en `Settings` directo por
-script, sin pasar por el panel, cae en la misma categoría que mutar
+`POST/DELETE /api/settings/season-phase/schedule` ni
+`POST/DELETE /api/settings/season-phase/images/:phase`) — mismo
+motivo que otras entradas de esta sesión: escribir en `Settings`
+directo por script (incluida una subida real a Cloudinary vía script),
+sin pasar por el panel, cae en la misma categoría que mutar
 `maintenanceMode` por script (no se intentó, para no repetir un
 bloqueo del clasificador de permisos por una acción equivalente). Los
-endpoints se verificaron por lectura de código.
+endpoints se verificaron por lectura de código, reusando
+`resolveImage` tal cual ya está probado en producción para
+`banner_img` de circuitos.

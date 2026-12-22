@@ -4,6 +4,8 @@ import { useAlert } from "../../context/AlertContext";
 import { useDialog } from "../../context/DialogContext";
 import { useLoader } from "../../context/LoaderContext";
 import LoaderSpinner from "../LoaderSpinner";
+import UploadImage from "../UploadImage";
+import { getImageUrl } from "../../utils/cloudinary";
 
 const PHASES = [
   { value: "pre", label: "Pre-temporada" },
@@ -42,6 +44,9 @@ function SeasonPhaseTab() {
   const [saving, setSaving] = useState(false);
   const [currentPhase, setCurrentPhase] = useState({ phase: "none", message: "" });
   const [schedule, setSchedule] = useState([]);
+  const [images, setImages] = useState({ pre: null, post: null, vacaciones: null });
+  const [pendingFiles, setPendingFiles] = useState({});
+  const [savingImage, setSavingImage] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const { showAlert } = useAlert();
   const { confirmDialog } = useDialog();
@@ -51,9 +56,11 @@ function SeasonPhaseTab() {
     return Promise.all([
       SettingsServices.getSeasonPhase(),
       SettingsServices.getSeasonPhaseSchedule(),
-    ]).then(([phaseStatus, scheduleResponse]) => {
+      SettingsServices.getSeasonPhaseImages(),
+    ]).then(([phaseStatus, scheduleResponse, imagesResponse]) => {
       setCurrentPhase(phaseStatus);
       setSchedule(scheduleResponse.schedule || []);
+      setImages(imagesResponse.images || { pre: null, post: null, vacaciones: null });
     });
   };
 
@@ -134,6 +141,56 @@ function SeasonPhaseTab() {
     }
   };
 
+  // Pedido: "agregar lo de subir imagen por fase, que siempre se
+  // utilice la misma... cuando vuelva a subir se reemplace nada más,
+  // para no subir infinitas" — UNA imagen por fase (no por entrada de
+  // la agenda), el backend (resolveImage) borra la anterior de
+  // Cloudinary antes de subir la nueva.
+  const handleSaveImage = async (phase) => {
+    const file = pendingFiles[phase];
+    if (!file) return;
+
+    setSavingImage(phase);
+    showLoader("Subiendo imagen...");
+    try {
+      await SettingsServices.uploadSeasonPhaseImage(phase, file);
+      await loadAll();
+      setPendingFiles((f) => ({ ...f, [phase]: null }));
+      showAlert("Imagen actualizada.", "success");
+    } catch (err) {
+      console.error(err);
+      showAlert(err.message || "No se pudo subir la imagen.", "danger", true);
+    } finally {
+      setSavingImage(null);
+      hideLoader();
+    }
+  };
+
+  const handleRemoveImage = async (phase) => {
+    const confirmed = await confirmDialog({
+      title: "¿Quitar esta imagen?",
+      message: `${PHASE_LABEL[phase]} vuelve a mostrar el fondo degradado de siempre, sin foto.`,
+      confirmText: "Quitar",
+      cancelText: "Cancelar",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
+
+    setSavingImage(phase);
+    showLoader("Quitando imagen...");
+    try {
+      await SettingsServices.deleteSeasonPhaseImage(phase);
+      await loadAll();
+      showAlert("Imagen eliminada.", "success");
+    } catch (err) {
+      console.error(err);
+      showAlert("No se pudo quitar la imagen.", "danger", true);
+    } finally {
+      setSavingImage(null);
+      hideLoader();
+    }
+  };
+
   if (loading) return <LoaderSpinner />;
 
   return (
@@ -184,6 +241,58 @@ function SeasonPhaseTab() {
             ))}
           </div>
         )}
+      </div>
+
+      <div className="bg-white p-4 rounded-3 shadow-sm mb-4 text-start">
+        <h3 className="fw-bold fs-6 mb-3">Imagen de fondo por fase</h3>
+        <p className="text-muted small mb-3">
+          Una sola imagen por fase, compartida por todas las entradas
+          programadas con esa fase. Subir una nueva reemplaza la
+          anterior — sin imagen, se usa el fondo degradado de siempre.
+        </p>
+        <div className="d-flex flex-column gap-3">
+          {PHASES.map((p) => (
+            <div key={p.value} className="d-flex align-items-center gap-3 border rounded-3 p-3 flex-wrap">
+              <div style={{ minWidth: 120 }}>
+                <strong>{p.label}</strong>
+                {images[p.value] && (
+                  <img
+                    src={getImageUrl(images[p.value], 200)}
+                    alt=""
+                    className="d-block mt-2 rounded-2"
+                    style={{ width: 120, height: 68, objectFit: "cover" }}
+                  />
+                )}
+              </div>
+              <div className="flex-fill" style={{ minWidth: 220 }}>
+                <UploadImage
+                  label=""
+                  onImageSelect={(file) => setPendingFiles((f) => ({ ...f, [p.value]: file }))}
+                />
+              </div>
+              <div className="d-flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-admin-add"
+                  onClick={() => handleSaveImage(p.value)}
+                  disabled={!pendingFiles[p.value] || savingImage === p.value}
+                >
+                  <i className="bi bi-upload"></i> Guardar
+                </button>
+                {images[p.value] && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger"
+                    onClick={() => handleRemoveImage(p.value)}
+                    disabled={savingImage === p.value}
+                  >
+                    <i className="bi bi-trash"></i>
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="bg-white p-4 rounded-3 shadow-sm text-start notifications-form">

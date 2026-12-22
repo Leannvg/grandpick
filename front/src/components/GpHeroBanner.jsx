@@ -172,10 +172,22 @@ function GpHeroBanner({ variant = "home", userId = null }) {
   if (!race) {
     if (seasonPhase.phase === "none") return null;
 
+    // Pedido: "agregar lo de subir imagen por fase" — misma lógica que
+    // la foto de circuito (withPhoto más abajo): con imagen cargada se
+    // usa de fondo real; sin ella, el degradado de siempre.
+    const phaseHasPhoto = !!seasonPhase.image;
+
     return (
       <div className="gp-hero-banner">
-        <div className="gp-hero-banner__hero gp-hero-banner--fallback gp-hero-banner__hero--phase">
-          <div className="gp-hero-banner__bg"></div>
+        <div className={`gp-hero-banner__hero gp-hero-banner__hero--phase ${phaseHasPhoto ? "" : "gp-hero-banner--fallback"}`}>
+          <div className="gp-hero-banner__bg">
+            {phaseHasPhoto && (
+              <img
+                src={getImageUrl(seasonPhase.image, isMobile ? 900 : 2200, "empty", "auto:best")}
+                alt=""
+              />
+            )}
+          </div>
           <div className="gp-hero-banner__overlay"></div>
           <div className="gp-hero-banner__content">
             <i className={`bi ${PHASE_ICON[seasonPhase.phase] || "bi-cone-striped"} gp-hero-banner__phase-icon`}></i>

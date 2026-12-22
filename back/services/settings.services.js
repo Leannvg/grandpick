@@ -86,20 +86,25 @@ const DEFAULT_SEASON_PHASE_MESSAGES = {
 let cachedPhase = null;
 let cachedPhaseAt = 0;
 
-function computeEffectivePhase(schedule, now) {
-  const active = (schedule || []).filter((e) => {
+function computeEffectivePhase(doc, now) {
+  const active = (doc?.schedule || []).filter((e) => {
     const starts = new Date(e.startsAt);
     const ends = e.endsAt ? new Date(e.endsAt) : null;
     return starts <= now && (!ends || ends > now);
   });
 
-  if (active.length === 0) return { phase: "none", message: "" };
+  if (active.length === 0) return { phase: "none", message: "", image: null };
 
   active.sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
   const current = active[0];
   return {
     phase: current.phase,
     message: current.message || DEFAULT_SEASON_PHASE_MESSAGES[current.phase] || "",
+    // Pedido: "agregar lo de subir imagen por fase, que siempre se
+    // utilice la misma... cuando vuelva a subir se reemplace" — UNA
+    // imagen por FASE (no por entrada de la agenda), reusada por
+    // todas las entradas de esa fase. Ver images.*.
+    image: doc?.images?.[current.phase] || null,
   };
 }
 
@@ -113,10 +118,42 @@ async function getSeasonPhase() {
   }
 
   const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
-  cachedPhase = computeEffectivePhase(doc?.schedule, new Date());
+  cachedPhase = computeEffectivePhase(doc, new Date());
   cachedPhaseAt = now;
 
   return cachedPhase;
+}
+
+// Admin: imagen actual cargada por fase (`{ pre, post, vacaciones }`,
+// cada valor un public_id de Cloudinary o null) — para precargar la
+// vista previa en el panel y para saber cuál borrar al reemplazar.
+async function getSeasonPhaseImages() {
+  const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
+  return {
+    pre: doc?.images?.pre || null,
+    post: doc?.images?.post || null,
+    vacaciones: doc?.images?.vacaciones || null,
+  };
+}
+
+async function setSeasonPhaseImage(phase, imagePublicId, adminId) {
+  if (!["pre", "post", "vacaciones"].includes(phase)) {
+    throw new Error(`Fase inválida: ${phase}`);
+  }
+
+  await settings.updateOne(
+    { key: SEASON_PHASE_KEY },
+    {
+      $set: {
+        [`images.${phase}`]: imagePublicId,
+        [`imagesUpdatedAt.${phase}`]: new Date(),
+        [`imagesUpdatedBy.${phase}`]: adminId,
+      },
+    },
+    { upsert: true }
+  );
+
+  cachedPhase = null;
 }
 
 // Admin: la agenda completa (pasada, vigente y futura), para gestionarla
@@ -186,5 +223,7 @@ export {
   getSeasonPhaseSchedule,
   addSeasonPhaseScheduleEntry,
   removeSeasonPhaseScheduleEntry,
+  getSeasonPhaseImages,
+  setSeasonPhaseImage,
   SEASON_PHASES,
 };

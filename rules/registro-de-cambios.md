@@ -2,6 +2,40 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-21 · Banners de fase de temporada: imagen de fondo por fase
+
+- Pedido, sobre la entrada anterior: "agregar lo de subir imagen por
+  fase, que siempre se utilice la misma digamos, y cuando vuelva a
+  subir se reemplace nada más, para no subir infinitas".
+- `seasonPhase` (`back/services/settings.services.js`) suma
+  `images: { pre, post, vacaciones }` al mismo doc de `Settings` — UNA
+  imagen por fase (compartida por todas las entradas de la agenda con
+  esa fase), no una por entrada. Nuevas `getSeasonPhaseImages()` /
+  `setSeasonPhaseImage(phase, imagePublicId, adminId)`.
+- La subida/reemplazo reusa `resolveImage`
+  (`back/middleware/helpers.middleware.js`) — el mismo helper que ya
+  usa `circuits.api.controllers.js` para `banner_img`: si ya había
+  imagen para esa fase, la borra de Cloudinary antes de subir la
+  nueva, así nunca se acumulan versiones viejas.
+- Nuevos endpoints admin: `GET /api/settings/season-phase/images`,
+  `POST/DELETE /api/settings/season-phase/images/:phase` (el `POST`
+  con `multerControl.single("image")`, multipart).
+- `GET /api/settings/season-phase` (público) ahora devuelve también
+  `image` junto a `phase`/`message` — `GpHeroBanner.jsx`/
+  `NextRaceCTA.jsx` usan una foto real de fondo (mismo `getImageUrl`
+  que la foto de circuito, con su propio overlay) cuando hay una
+  cargada para la fase vigente; sin imagen, siguen con el degradado +
+  ícono de antes.
+- `SeasonPhaseTab.jsx` suma una sección "Imagen de fondo por fase" con
+  las 3 fases fijas (pre/post/vacaciones), reusando el componente
+  `UploadImage` ya existente (mismo que usan `CircuitForm`/
+  `FloatingEditProfile`).
+- No probado end-to-end con el panel admin real (mismo motivo que la
+  entrada anterior: evitar una mutación de `Settings` por script fuera
+  del flujo sancionado) — verificado por lectura de código + una
+  prueba pura de `computeEffectivePhase()` incluyendo el campo `image`.
+- Ver `rules/features/banner-fase-de-temporada.md`.
+
 ## 2026-12-21 · Banners de fase de temporada: agenda programable (desde/hasta)
 
 - Pedido, sobre la entrada anterior: "estaría bueno poder decidir
