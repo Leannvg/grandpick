@@ -26,44 +26,70 @@ fechas hardcodeadas a ajustar cada año. Se eligió el mismo patrón que
 `modo-mantenimiento.md` (`maintenanceMode`): un admin elige la fase a
 mano desde el panel, sin deploy.
 
+## Decisión 2: agenda de cambios, no un toggle único
+
+Pedido después: "estaría bueno poder decidir cuándo mostrar estos
+banners... programado para X día y hora... y sumar hasta X día" — en
+vez de un flag plano `{ phase, message }`, `seasonPhase` guarda una
+**agenda** (`schedule`, array de `{ id, phase, message, startsAt,
+endsAt }`), para poder dejar cargada de una sola vez toda la secuencia
+de la temporada baja (post-temporada → vacaciones → pre-temporada,
+cada una con su ventana de fechas) sin tener que volver a entrar al
+panel en cada transición.
+
+La fase **efectiva** en un momento dado (lo que ve un visitante AHORA)
+se calcula contra `now`, no se guarda aparte: de las entradas cuyo
+rango `[startsAt, endsAt)` contiene el momento actual, gana la de
+`startsAt` más reciente (si hay superposición); `endsAt` nulo = sigue
+activa hasta que la reemplace una entrada posterior; sin ninguna
+entrada activa, fase `"none"` (sin banner). Verificado con una prueba
+pura de la función (`computeEffectivePhase`, casos de límite:
+solapamiento, sin fecha de fin, agenda vacía) — ver "Probado".
+
 ## Backend
 
-- `back/services/settings.services.js`: nueva key `seasonPhase` en la
-  colección `Settings` — `{ key, phase, message }`, `phase` uno de
-  `"none" | "pre" | "post" | "vacaciones"` (`"none"` = default, sin
-  cambio de comportamiento). `getSeasonPhase()` (cache en memoria 5s,
-  mismo patrón que `getMaintenanceMode`) y
-  `setSeasonPhase({ phase, message, adminId })` (valida el enum,
-  upsert, invalida cache).
+- `back/services/settings.services.js`: key `seasonPhase` en
+  `Settings` — `{ key, schedule: [{ id, phase, message, startsAt,
+  endsAt, createdAt, createdBy }] }`. `phase` uno de
+  `"none" | "pre" | "post" | "vacaciones"` (`"none"` solo como
+  resultado de "sin entrada activa", no se programa una entrada con
+  esa fase).
+  - `getSeasonPhase()` → fase efectiva ahora mismo (cache en memoria
+    5s, mismo patrón que `getMaintenanceMode`) — es lo único público.
+  - `getSeasonPhaseSchedule()` → agenda completa (admin), sin cache.
+  - `addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, adminId })`
+    → valida el enum y las fechas (`endsAt` debe ser posterior a
+    `startsAt` si se manda), `$push` con `upsert`, invalida cache.
+  - `removeSeasonPhaseScheduleEntry(entryId)` → `$pull` por `id`,
+    invalida cache. No hay "editar" — se borra y se vuelve a cargar.
 - `back/api/controllers/settings.api.controllers.js`:
-  `getSeasonPhaseStatus` (público — Home es una página pública) y
-  `updateSeasonPhase` (admin, 400 si la fase no es válida).
-- `back/api/routes/settings.api.routes.js`:
-  `GET/PATCH /api/settings/season-phase`.
+  `getSeasonPhaseStatus` (público, fase efectiva solamente — nunca
+  expone la agenda completa a un visitante anónimo) +
+  `getSeasonPhaseSchedule`/`addSeasonPhaseScheduleEntry`/
+  `removeSeasonPhaseScheduleEntry` (admin).
+- `back/api/routes/settings.api.routes.js`: `GET /api/settings/season-phase`
+  (público) + `GET/POST /api/settings/season-phase/schedule` +
+  `DELETE /api/settings/season-phase/schedule/:entryId` (admin).
 
 ## Frontend
 
-- `front/src/hooks/useNextRace.js`: nuevo `useSeasonPhase(enabled)` —
-  pide la fase solo si `enabled` (así no se pide en cada carga cuando
-  ya hay una carrera real). Default `{ phase: "none", message: "" }`.
-- `GpHeroBanner.jsx`: si `!race`, en vez de `return null`, si
-  `seasonPhase.phase !== "none"` renderiza un hero simplificado (sin
-  countdown/horarios/CTA de predecir) con ícono + título + mensaje,
-  reusando `.gp-hero-banner--fallback` (el degradado que ya existía
-  para cuando no hay foto de circuito — `--color-accent`/
-  `--color-dark-blue`). Con `"none"` sigue devolviendo `null`, cero
-  cambio de comportamiento si el admin no tocó nada. Mismo fallback
-  para `variant="home"` y `variant="predictions"` (no tiene sentido
-  diferenciarlos sin carrera real).
-- `NextRaceCTA.jsx`: mismo criterio, con un fallback más chico dentro
-  de su propia card `.nr-cta` (no tiene la estructura de hero con foto).
-- Íconos por fase (Bootstrap Icons, cero assets nuevos): `bi-flag-fill`
-  (pre), `bi-trophy-fill` (post), `bi-sun-fill` (vacaciones). Fotos
-  reales quedan como posible mejora futura, no bloquean esto.
-- `front/src/components/dashboardTabs/SeasonPhaseTab.jsx` (nuevo,
-  tab "Fase de temporada" en `Dashboard.jsx`): selector de fase +
-  textarea de mensaje editable por fase (precarga un mensaje default
-  al cambiar de fase si no se escribió nada propio todavía).
+- `front/src/hooks/useNextRace.js`: `useSeasonPhase(enabled)` — pide
+  solo la fase efectiva (`GET /api/settings/season-phase`, sin cambios
+  en su forma `{ phase, message }`) solo si `enabled`, para no pedirla
+  en cada carga cuando ya hay una carrera real. **El contrato público
+  no cambió con la agenda** — `GpHeroBanner`/`NextRaceCTA` no se
+  tocaron en esta vuelta, solo el lado de gestión admin.
+- `GpHeroBanner.jsx`/`NextRaceCTA.jsx`: sin cambios respecto a la
+  entrada anterior — mismo fallback (ícono + título + mensaje,
+  reusando `.gp-hero-banner--fallback`/`.nr-cta--phase`) cuando
+  `phase !== "none"`.
+- `front/src/components/dashboardTabs/SeasonPhaseTab.jsx` (reescrito):
+  ahora gestiona la agenda completa — lista de entradas programadas
+  (fase, desde/hasta, mensaje, botón eliminar con `confirmDialog`) +
+  formulario para agregar una nueva (selector de fase, `datetime-local`
+  desde/hasta, mensaje con default por fase). Muestra además la fase
+  efectiva actual como badge, de solo lectura (sale de la agenda, no
+  se edita directo).
 
 ## Qué NO se tocó
 
@@ -74,21 +100,27 @@ mano desde el panel, sin deploy.
 
 ## Probado
 
-Verificado visualmente en local (dev server de Vite apuntando a la API
-de producción) forzando temporalmente el valor default de
-`useSeasonPhase` a `{ phase: "vacaciones", message: "..." }` y
-`showStandby` a `false` (el modo mantenimiento estaba activo en vivo
-al momento de probar) — confirmado el fallback en Home
-(`GpHeroBanner`) y en una página distinta (`NextRaceCTA`, vía
-`/calendario` → 404, pero el banner global se ve igual en cualquier
-página). Ambos cambios temporales se revirtieron antes de commitear
-(confirmado con `git diff`, sin residuos). `node --check` en los 3
-archivos de back nuevos/tocados, `npm run build` en front.
+- Fallback visual (Home/`GpHeroBanner` y resto de páginas/`NextRaceCTA`):
+  verificado en local (dev server de Vite apuntando a la API de
+  producción) forzando temporalmente el valor default de
+  `useSeasonPhase` a `{ phase: "vacaciones", message: "..." }` y
+  `showStandby` a `false` (el modo mantenimiento estaba activo en vivo
+  al momento de probar). Ambos cambios temporales se revirtieron antes
+  de commitear (confirmado con `git diff`, sin residuos). Esto no
+  cambió con la agenda (mismo contrato público de antes).
+- `computeEffectivePhase()` (el cálculo de cuál es la fase vigente
+  contra `now`): probado aparte con una copia de la función y casos de
+  límite reales (agenda con 3 entradas contiguas tipo
+  post→vacaciones→pre, momento dentro de cada una, justo en el límite
+  entre dos, mucho después de la última con `endsAt` nulo, agenda
+  vacía) — todos los resultados correctos.
+- `node --check` en los 3 archivos de back tocados, `npm run build` en
+  front.
 
-**No probado end-to-end con el panel admin real** ni con el endpoint
-`PATCH` real (mismo motivo que otras entradas de esta sesión: escribir
-`seasonPhase` directo en Mongo por script, sin pasar por el panel,
-cae en la misma categoría que mutar `maintenanceMode` por script —
-no se intentó, para no repetir un bloqueo del clasificador de permisos
-por una acción equivalente). El endpoint se verificó por lectura de
-código (valida el enum, mismo upsert que `setMaintenanceMode`).
+**No probado end-to-end con el panel admin real** (`SeasonPhaseTab` →
+`POST/DELETE /api/settings/season-phase/schedule`) — mismo motivo que
+otras entradas de esta sesión: escribir en `Settings` directo por
+script, sin pasar por el panel, cae en la misma categoría que mutar
+`maintenanceMode` por script (no se intentó, para no repetir un
+bloqueo del clasificador de permisos por una acción equivalente). Los
+endpoints se verificaron por lectura de código.

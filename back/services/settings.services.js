@@ -1,4 +1,5 @@
 import { connectDB } from "./db.services.js"
+import { ObjectId } from "mongodb";
 
 const db = await connectDB();
 const settings = db.collection('Settings');
@@ -58,10 +59,22 @@ async function isNotificationsSuppressed() {
 
 // Pedido: "la home y predicciones quedan sin banner cuando no hay
 // próxima carrera (terminó la temporada y todavía no cargamos la
-// siguiente)" — fase elegida a mano por un admin (mismo patrón que
-// arriba, NO inferida por fecha: "vacaciones" es un concepto de
-// calendario humano, no algo que salga limpio de los datos). "none" es
-// el default y mantiene el comportamiento actual (sin banner).
+// siguiente)" — fase elegida a mano por un admin (NO inferida por
+// fecha: "vacaciones" es un concepto de calendario humano, no algo que
+// salga limpio de los datos). "none" es el default y mantiene el
+// comportamiento actual (sin banner).
+//
+// Pedido después: "estaría bueno poder decidir cuándo mostrar estos
+// banners... programado para X día y hora... y sumar hasta X día" — en
+// vez de un flag único, se guarda una AGENDA (`schedule`, array de
+// entradas `{ id, phase, message, startsAt, endsAt }`) para poder
+// dejar cargada de una vez toda la secuencia de la temporada baja
+// (post-temporada → vacaciones → pre-temporada, cada una con su
+// ventana de fechas). La fase efectiva en un momento dado es la de la
+// entrada cuyo rango `[startsAt, endsAt)` contiene "ahora" (si hay
+// superposición, gana la de `startsAt` más reciente); `endsAt` nulo =
+// sin fecha de corte, sigue activa hasta que la reemplace una entrada
+// posterior. Sin ninguna entrada activa, fase "none" (sin banner).
 const SEASON_PHASE_KEY = "seasonPhase";
 const SEASON_PHASES = ["none", "pre", "post", "vacaciones"];
 const DEFAULT_SEASON_PHASE_MESSAGES = {
@@ -73,6 +86,26 @@ const DEFAULT_SEASON_PHASE_MESSAGES = {
 let cachedPhase = null;
 let cachedPhaseAt = 0;
 
+function computeEffectivePhase(schedule, now) {
+  const active = (schedule || []).filter((e) => {
+    const starts = new Date(e.startsAt);
+    const ends = e.endsAt ? new Date(e.endsAt) : null;
+    return starts <= now && (!ends || ends > now);
+  });
+
+  if (active.length === 0) return { phase: "none", message: "" };
+
+  active.sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
+  const current = active[0];
+  return {
+    phase: current.phase,
+    message: current.message || DEFAULT_SEASON_PHASE_MESSAGES[current.phase] || "",
+  };
+}
+
+// Pública (ver settings.api.controllers.js): lo que ve un visitante
+// AHORA, ya resuelto contra la agenda — no expone el resto de la
+// agenda (fechas futuras, mensajes todavía no vigentes).
 async function getSeasonPhase() {
   const now = Date.now();
   if (cachedPhase && (now - cachedPhaseAt) < CACHE_TTL_MS) {
@@ -80,32 +113,66 @@ async function getSeasonPhase() {
   }
 
   const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
-  const phase = SEASON_PHASES.includes(doc?.phase) ? doc.phase : "none";
-  cachedPhase = {
-    phase,
-    message: doc?.message || DEFAULT_SEASON_PHASE_MESSAGES[phase] || "",
-  };
+  cachedPhase = computeEffectivePhase(doc?.schedule, new Date());
   cachedPhaseAt = now;
 
   return cachedPhase;
 }
 
-async function setSeasonPhase({ phase, message, adminId }) {
+// Admin: la agenda completa (pasada, vigente y futura), para gestionarla
+// desde el panel. Sin cache — se pide poco (solo al abrir la tab).
+async function getSeasonPhaseSchedule() {
+  const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
+  return (doc?.schedule || [])
+    .slice()
+    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+}
+
+async function addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, adminId }) {
   if (!SEASON_PHASES.includes(phase)) {
     throw new Error(`Fase inválida: ${phase}`);
   }
 
+  const starts = new Date(startsAt);
+  if (isNaN(starts.getTime())) {
+    throw new Error("Fecha de inicio inválida");
+  }
+
+  let ends = null;
+  if (endsAt) {
+    ends = new Date(endsAt);
+    if (isNaN(ends.getTime())) {
+      throw new Error("Fecha de fin inválida");
+    }
+    if (ends <= starts) {
+      throw new Error("La fecha de fin debe ser posterior a la de inicio");
+    }
+  }
+
+  const entry = {
+    id: new ObjectId(),
+    phase,
+    message: message || DEFAULT_SEASON_PHASE_MESSAGES[phase] || "",
+    startsAt: starts,
+    endsAt: ends,
+    createdAt: new Date(),
+    createdBy: adminId,
+  };
+
   await settings.updateOne(
     { key: SEASON_PHASE_KEY },
-    {
-      $set: {
-        phase,
-        message: message || DEFAULT_SEASON_PHASE_MESSAGES[phase] || "",
-        updatedAt: new Date(),
-        updatedBy: adminId,
-      },
-    },
+    { $push: { schedule: entry } },
     { upsert: true }
+  );
+
+  cachedPhase = null;
+  return entry;
+}
+
+async function removeSeasonPhaseScheduleEntry(entryId) {
+  await settings.updateOne(
+    { key: SEASON_PHASE_KEY },
+    { $pull: { schedule: { id: new ObjectId(entryId) } } }
   );
 
   cachedPhase = null;
@@ -116,6 +183,8 @@ export {
   setMaintenanceMode,
   isNotificationsSuppressed,
   getSeasonPhase,
-  setSeasonPhase,
+  getSeasonPhaseSchedule,
+  addSeasonPhaseScheduleEntry,
+  removeSeasonPhaseScheduleEntry,
   SEASON_PHASES,
 };

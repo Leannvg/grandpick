@@ -16,11 +16,21 @@ async function getSeasonPhase() {
     return apiFetch("/api/settings/season-phase");
 }
 
-async function updateSeasonPhase(phase, message) {
-    return apiFetch("/api/settings/season-phase", {
-        method: "PATCH",
+async function getSeasonPhaseSchedule() {
+    return apiFetch("/api/settings/season-phase/schedule");
+}
+
+async function addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt }) {
+    return apiFetch("/api/settings/season-phase/schedule", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phase, message }),
+        body: JSON.stringify({ phase, message, startsAt, endsAt }),
+    });
+}
+
+async function removeSeasonPhaseScheduleEntry(entryId) {
+    return apiFetch(`/api/settings/season-phase/schedule/${entryId}`, {
+        method: "DELETE",
     });
 }
 
@@ -28,5 +38,7 @@ export default {
     getMaintenanceMode,
     updateMaintenanceMode,
     getSeasonPhase,
-    updateSeasonPhase,
+    getSeasonPhaseSchedule,
+    addSeasonPhaseScheduleEntry,
+    removeSeasonPhaseScheduleEntry,
 }

@@ -10,6 +10,12 @@ route.route("/api/settings/maintenance-mode")
 
 route.route("/api/settings/season-phase")
     .get(SettingsController.getSeasonPhaseStatus)
-    .patch(autenticado, admin, SettingsController.updateSeasonPhase)
+
+route.route("/api/settings/season-phase/schedule")
+    .get(autenticado, admin, SettingsController.getSeasonPhaseSchedule)
+    .post(autenticado, admin, SettingsController.addSeasonPhaseScheduleEntry)
+
+route.route("/api/settings/season-phase/schedule/:entryId")
+    .delete(autenticado, admin, SettingsController.removeSeasonPhaseScheduleEntry)
 
 export default route;

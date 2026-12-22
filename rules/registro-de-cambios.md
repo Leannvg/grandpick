@@ -2,6 +2,42 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-21 · Banners de fase de temporada: agenda programable (desde/hasta)
+
+- Pedido, sobre la entrada anterior: "estaría bueno poder decidir
+  cuándo mostrar estos banners o poder ponerle fechas para mostrar...
+  programado para X día y hora" + "y sumar hasta X día" — se
+  preguntó al usuario si quería poder cargar varias transiciones
+  futuras a la vez o solo la próxima; eligió "varias a la vez".
+- `seasonPhase` (`back/services/settings.services.js`) deja de ser un
+  flag plano `{ phase, message }` y pasa a ser una **agenda**
+  (`schedule`: array de `{ id, phase, message, startsAt, endsAt }`) —
+  se puede cargar de una vez toda la secuencia de la temporada baja
+  (post-temporada → vacaciones → pre-temporada, cada una con su
+  ventana de fechas) sin volver a entrar al panel en cada transición.
+- La fase efectiva se calcula contra `now` (`computeEffectivePhase`):
+  gana la entrada cuyo rango `[startsAt, endsAt)` contiene el momento
+  actual (la de `startsAt` más reciente si hay superposición);
+  `endsAt` nulo = sigue activa hasta que la reemplace una entrada
+  posterior; sin ninguna activa, `"none"` (sin banner).
+- Nuevos endpoints admin: `GET/POST /api/settings/season-phase/schedule`
+  + `DELETE /api/settings/season-phase/schedule/:entryId`. El endpoint
+  público (`GET /api/settings/season-phase`) no cambió de forma —
+  sigue devolviendo solo `{ phase, message }` ya resuelto, nunca la
+  agenda completa.
+- `GpHeroBanner.jsx`/`NextRaceCTA.jsx` **no se tocaron** — consumen el
+  mismo contrato público de siempre.
+- `SeasonPhaseTab.jsx` reescrito: lista de cambios programados +
+  formulario para agregar uno nuevo (fase, desde, hasta opcional,
+  mensaje), eliminar con confirmación.
+- Verificado con una prueba pura de `computeEffectivePhase()` (copia de
+  la función, sin tocar Mongo): agenda de 3 entradas contiguas, casos
+  de límite (dentro de cada ventana, justo en el borde entre dos, sin
+  `endsAt`, agenda vacía) — todos correctos. `node --check`,
+  `npm run build`. No probado end-to-end con el panel admin real
+  (mismo motivo que otras entradas: evitar mutar `Settings` por script
+  fuera del panel).
+
 ## 2026-12-21 · Banners de fase de temporada (pre/post/vacaciones)
 
 - Pedido: "la home y la página de predicción ahora no tienen banner
