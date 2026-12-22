@@ -110,6 +110,40 @@ subir la nueva, así nunca se acumulan versiones viejas.
   reusado, ya usado por `CircuitForm`/`FloatingEditProfile`) +
   "Guardar" (sube/reemplaza) + "Quitar" (vuelve al degradado).
 
+## Decisión 4: rediseño de UX del panel (texto invisible + sin contexto)
+
+Pedido: "este formulario es muy poco intuitivo, no se entiende que
+banner configuro, tampoco se entiende cuál está vigente o en uso
+ahora, que imagen pertenece a cada fase y que frase se va a usar".
+Causa raíz del primer problema: `body`/`.admin-dashboard` definen
+`color: #fff` global, y los `<h3>`/`<strong>` que agregué dentro de
+las tarjetas `.bg-white` no tenían color explícito — quedaban blanco
+sobre blanco, invisibles (confirmado visualmente, ver "Probado"). Se
+corrigió con `text-dark` en esos textos.
+
+Además del fix de color, rediseño de fondo:
+
+- **Vista previa en vivo** ("Así se ve ahora mismo"): reproduce
+  exactamente lo que ve un visitante ahora (ícono + título + mensaje +
+  imagen de fondo si hay, mismo degradado/overlay que
+  `GpHeroBanner`/`NextRaceCTA`), en vez de solo un badge de texto.
+  Responde directo a "no se entiende cuál está vigente".
+- **`PhaseBadge`** (ícono + color por fase, mismo ícono que ya usa el
+  sitio público — `bi-flag-fill`/`bi-trophy-fill`/`bi-sun-fill`,
+  colores de tokens existentes `--color-login`/`--color-disabled`/
+  `--color-stat-sprint`) repetido en la agenda, las imágenes y el
+  form, para que sea obvio qué corresponde a qué fase sin tener que
+  leer texto.
+- **"VIGENTE AHORA"**: en vez de calcularlo en el navegador del admin
+  (que ya tuvo un caso real de reloj/zona horaria desincronizada esa
+  misma sesión, ver `rules/registro-de-cambios.md`), el backend
+  calcula y expone `activeEntryId` (`getSeasonPhaseSchedule()` /
+  `computeEffectivePhase`, con la hora del servidor) — el panel solo
+  compara `entry.id === activeEntryId`, cero dependencia del reloj
+  local.
+- Fechas de fin sin valor ya no muestran "—" (ambiguo): ahora dicen
+  explícitamente "sin fecha de fin (sigue hasta el próximo cambio)".
+
 ## Qué NO se tocó
 
 - No hay inferencia automática de fecha para elegir la fase — queda
@@ -120,6 +154,19 @@ subir la nueva, así nunca se acumulan versiones viejas.
 
 ## Probado
 
+- Rediseño de `SeasonPhaseTab.jsx` (fix de texto invisible + vista
+  previa + `PhaseBadge` + "VIGENTE AHORA"): verificado visualmente en
+  local con la misma técnica de siempre — una ruta temporal
+  (`/test-season-phase-tab`) renderizando el componente con datos
+  mock (sin pegarle a la API), más el hardcode temporal de
+  `showStandby = false` (modo mantenimiento seguía activo en
+  producción al momento de probar). Capturas confirmaron los títulos
+  "Así se ve ahora mismo"/"Agenda programada"/"Imagen de fondo por
+  fase"/"Programar un cambio de fase" ya visibles (antes blanco sobre
+  blanco), el badge "VIGENTE AHORA" marcando la entrada correcta, y
+  los `PhaseBadge` con ícono+color por fase en los tres lugares
+  (agenda, imágenes, form). Ruta, import y mock se revirtieron antes
+  de commitear (confirmado con `git diff`, sin residuos).
 - Fallback visual (Home/`GpHeroBanner` y resto de páginas/`NextRaceCTA`):
   verificado en local (dev server de Vite apuntando a la API de
   producción) forzando temporalmente el valor default de

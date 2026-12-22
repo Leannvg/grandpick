@@ -2,6 +2,39 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-22 · Panel de fase de temporada: rediseño de UX + fix de texto invisible
+
+- Pedido: "este formulario es muy poco intuitivo, no se entiende que
+  banner configuro, tampoco se entiende cuál está vigente o en uso
+  ahora, que imagen pertenece a cada fase y que frase se va a usar".
+- Causa raíz de la parte "no se entiende nada": `body`/
+  `.admin-dashboard` definen `color: #fff` global, y los `<h3>`
+  ("Agenda programada", "Imagen de fondo por fase", "Programar un
+  cambio de fase") y `<strong>` (nombre de fase por fila) que se
+  habían agregado el día anterior dentro de tarjetas `.bg-white` no
+  tenían color explícito — quedaban blanco sobre blanco, literalmente
+  invisibles. Se agregó `text-dark` donde correspondía.
+- Rediseño adicional (`SeasonPhaseTab.jsx`):
+  - Nueva tarjeta "Así se ve ahora mismo": vista previa real del
+    banner vigente (ícono + título + mensaje + imagen de fondo si
+    hay), igual a lo que ve un visitante.
+  - `PhaseBadge` (ícono + color por fase, mismos íconos que ya usan
+    `GpHeroBanner`/`NextRaceCTA`) repetido en la agenda, las imágenes
+    y el form.
+  - Badge "VIGENTE AHORA" en la entrada de la agenda que corresponde
+    — calculado por el **backend** (`getSeasonPhaseSchedule()` ahora
+    devuelve también `activeEntryId`, usando `computeEffectivePhase`
+    con la hora del servidor), no por el reloj del navegador del
+    admin — justo por el caso real de reloj/zona horaria
+    desincronizada detectado un rato antes en esta misma sesión (el
+    admin programó un banner creyendo que ya eran las 22:20 cuando en
+    realidad, según el reloj del servidor, eran las 20:21).
+  - "Hasta: —" (ambiguo) pasa a "sin fecha de fin (sigue hasta el
+    próximo cambio)".
+- Verificado visualmente en local con datos mock (ruta temporal +
+  hardcode de `showStandby`, revertido antes de commitear) — ver
+  `rules/features/banner-fase-de-temporada.md`.
+
 ## 2026-12-21 · Banners de fase de temporada: imagen de fondo por fase
 
 - Pedido, sobre la entrada anterior: "agregar lo de subir imagen por

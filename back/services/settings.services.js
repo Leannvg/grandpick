@@ -93,7 +93,7 @@ function computeEffectivePhase(doc, now) {
     return starts <= now && (!ends || ends > now);
   });
 
-  if (active.length === 0) return { phase: "none", message: "", image: null };
+  if (active.length === 0) return { phase: "none", message: "", image: null, entryId: null };
 
   active.sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
   const current = active[0];
@@ -105,6 +105,13 @@ function computeEffectivePhase(doc, now) {
     // imagen por FASE (no por entrada de la agenda), reusada por
     // todas las entradas de esa fase. Ver images.*.
     image: doc?.images?.[current.phase] || null,
+    // Pedido: "no se entiende cuál está vigente" — qué entrada
+    // puntual de la agenda es la vigente, calculado con la hora del
+    // SERVIDOR (no la del navegador del admin: ya hubo un caso real
+    // de reloj/zona horaria desincronizada en la compu del admin que
+    // generaba falsos "no está vigente todavía"). El panel admin usa
+    // esto para marcar "VIGENTE AHORA" sin confiar en su propio reloj.
+    entryId: current.id,
   };
 }
 
@@ -158,11 +165,16 @@ async function setSeasonPhaseImage(phase, imagePublicId, adminId) {
 
 // Admin: la agenda completa (pasada, vigente y futura), para gestionarla
 // desde el panel. Sin cache — se pide poco (solo al abrir la tab).
+// Incluye `activeEntryId` (cuál de las entradas es la vigente AHORA,
+// según `computeEffectivePhase` contra la hora del servidor) para que
+// el panel marque "VIGENTE AHORA" sin depender del reloj del admin.
 async function getSeasonPhaseSchedule() {
   const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
-  return (doc?.schedule || [])
+  const schedule = (doc?.schedule || [])
     .slice()
     .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+  const { entryId: activeEntryId } = computeEffectivePhase(doc, new Date());
+  return { schedule, activeEntryId };
 }
 
 async function addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, adminId }) {

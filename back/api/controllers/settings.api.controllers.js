@@ -70,8 +70,8 @@ function statusForError(err) {
 // Admin: agenda completa (pasada/vigente/futura) para gestionarla.
 async function getSeasonPhaseSchedule(req, res) {
   try {
-    const schedule = await settingsServices.getSeasonPhaseSchedule();
-    res.status(200).json({ schedule });
+    const { schedule, activeEntryId } = await settingsServices.getSeasonPhaseSchedule();
+    res.status(200).json({ schedule, activeEntryId });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

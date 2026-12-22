@@ -8,12 +8,14 @@ import UploadImage from "../UploadImage";
 import { getImageUrl } from "../../utils/cloudinary";
 
 const PHASES = [
-  { value: "pre", label: "Pre-temporada" },
-  { value: "post", label: "Post-temporada" },
-  { value: "vacaciones", label: "Vacaciones" },
+  { value: "pre", label: "Pre-temporada", icon: "bi-flag-fill", badgeClass: "season-phase-badge--pre" },
+  { value: "post", label: "Post-temporada", icon: "bi-trophy-fill", badgeClass: "season-phase-badge--post" },
+  { value: "vacaciones", label: "Vacaciones", icon: "bi-sun-fill", badgeClass: "season-phase-badge--vacaciones" },
 ];
 
 const PHASE_LABEL = Object.fromEntries(PHASES.map((p) => [p.value, p.label]));
+const PHASE_ICON = Object.fromEntries(PHASES.map((p) => [p.value, p.icon]));
+const PHASE_BADGE_CLASS = Object.fromEntries(PHASES.map((p) => [p.value, p.badgeClass]));
 
 const DEFAULT_MESSAGES = {
   pre: "La próxima temporada está en camino. ¡Prepará tus predicciones!",
@@ -28,22 +30,47 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function formatEndDateTime(value) {
+  if (!value) return "sin fecha de fin (sigue hasta el próximo cambio)";
+  return formatDateTime(value);
+}
+
+function PhaseBadge({ phase }) {
+  return (
+    <span className={`season-phase-badge ${PHASE_BADGE_CLASS[phase]}`}>
+      <i className={`bi ${PHASE_ICON[phase]}`}></i> {PHASE_LABEL[phase]}
+    </span>
+  );
+}
+
 /**
  * Pedido: "la home y predicciones quedan sin banner cuando no hay
  * próxima carrera" + "estaría bueno poder decidir cuándo mostrar estos
- * banners... programado para X día y hora... y sumar hasta X día" —
- * en vez de un toggle único, una agenda de cambios de fase (cada uno
- * con su ventana `desde/hasta`), para dejar cargada de una vez toda la
- * secuencia de la temporada baja (post → vacaciones → pre). La fase
- * vigente la resuelve el backend solo (settings.services.js,
- * `computeEffectivePhase`) contra la hora actual — acá solo se
- * gestiona la agenda.
+ * banners... programado para X día y hora... y sumar hasta X día" +
+ * "agregar lo de subir imagen por fase" — en vez de un toggle único,
+ * una agenda de cambios de fase (cada uno con su ventana `desde/hasta`)
+ * más una imagen de fondo fija por fase. La fase vigente la resuelve
+ * el backend solo (settings.services.js, `computeEffectivePhase`)
+ * contra la hora actual — acá solo se gestiona la agenda y las
+ * imágenes.
+ *
+ * Pedido después: "este formulario es muy poco intuitivo... no se
+ * entiende qué banner configura, cuál está vigente, qué imagen
+ * pertenece a cada fase y qué frase se va a usar" — rediseño con: (1)
+ * una vista previa real de lo que se ve AHORA MISMO (ícono+título+
+ * mensaje+imagen, igual que GpHeroBanner), (2) una etiqueta "VIGENTE
+ * AHORA" en la entrada de la agenda que corresponde (calculada por el
+ * backend con SU reloj, no el del navegador del admin — ver
+ * `activeEntryId`), y (3) un mismo lenguaje visual (ícono + color por
+ * fase, `PhaseBadge`) repetido en la agenda, las imágenes y el form,
+ * para que quede clarísimo qué corresponde a qué fase.
  */
 function SeasonPhaseTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [currentPhase, setCurrentPhase] = useState({ phase: "none", message: "" });
+  const [currentPhase, setCurrentPhase] = useState({ phase: "none", message: "", image: null });
   const [schedule, setSchedule] = useState([]);
+  const [activeEntryId, setActiveEntryId] = useState(null);
   const [images, setImages] = useState({ pre: null, post: null, vacaciones: null });
   const [pendingFiles, setPendingFiles] = useState({});
   const [savingImage, setSavingImage] = useState(null);
@@ -60,6 +87,7 @@ function SeasonPhaseTab() {
     ]).then(([phaseStatus, scheduleResponse, imagesResponse]) => {
       setCurrentPhase(phaseStatus);
       setSchedule(scheduleResponse.schedule || []);
+      setActiveEntryId(scheduleResponse.activeEntryId || null);
       setImages(imagesResponse.images || { pre: null, post: null, vacaciones: null });
     });
   };
@@ -212,39 +240,93 @@ function SeasonPhaseTab() {
       </div>
 
       <div className="bg-white p-4 rounded-3 shadow-sm mb-4 text-start">
-        <h3 className="fw-bold fs-6 mb-3">Agenda programada</h3>
-        {schedule.length === 0 ? (
-          <p className="text-muted mb-0">Todavía no hay ningún cambio de fase programado.</p>
-        ) : (
-          <div className="d-flex flex-column gap-2">
-            {schedule.map((entry) => (
-              <div
-                key={entry.id}
-                className="d-flex justify-content-between align-items-center border rounded-3 p-3"
-              >
-                <div>
-                  <strong>{PHASE_LABEL[entry.phase]}</strong>
-                  <div className="text-muted small">
-                    Desde {formatDateTime(entry.startsAt)} hasta {formatDateTime(entry.endsAt)}
-                  </div>
-                  <div className="small">{entry.message}</div>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-danger"
-                  onClick={() => handleRemove(entry)}
-                  disabled={saving}
-                >
-                  <i className="bi bi-trash"></i>
-                </button>
+        <h3 className="fw-bold fs-6 mb-3 text-dark">Así se ve ahora mismo</h3>
+        {currentPhase.phase === "none" ? (
+          <div className="season-phase-preview season-phase-preview--empty">
+            <div className="season-phase-preview__content">
+              <i className="bi bi-eye-slash season-phase-preview__icon"></i>
+              <div className="season-phase-preview__title">
+                Sin banner — no hay ningún cambio de fase vigente ahora
               </div>
-            ))}
+            </div>
+          </div>
+        ) : (
+          <div className="season-phase-preview">
+            {currentPhase.image && (
+              <>
+                <img
+                  className="season-phase-preview__bg"
+                  src={getImageUrl(currentPhase.image, 800)}
+                  alt=""
+                />
+                <div className="season-phase-preview__overlay"></div>
+              </>
+            )}
+            <div className="season-phase-preview__content">
+              <i className={`bi ${PHASE_ICON[currentPhase.phase]} season-phase-preview__icon`}></i>
+              <div className="season-phase-preview__title">{PHASE_LABEL[currentPhase.phase]}</div>
+              {currentPhase.message && (
+                <p className="season-phase-preview__message mb-0">{currentPhase.message}</p>
+              )}
+            </div>
           </div>
         )}
       </div>
 
       <div className="bg-white p-4 rounded-3 shadow-sm mb-4 text-start">
-        <h3 className="fw-bold fs-6 mb-3">Imagen de fondo por fase</h3>
+        <h3 className="fw-bold fs-6 mb-1 text-dark">Agenda programada</h3>
+        <p className="text-muted small mb-3">
+          Orden cronológico. La que está vigente ahora mismo (calculado
+          con la hora del servidor) lleva la etiqueta "VIGENTE AHORA".
+        </p>
+        {schedule.length === 0 ? (
+          <p className="text-muted mb-0">Todavía no hay ningún cambio de fase programado.</p>
+        ) : (
+          <div className="d-flex flex-column gap-2">
+            {schedule.map((entry) => {
+              const isActive = entry.id === activeEntryId;
+              return (
+                <div
+                  key={entry.id}
+                  className={`d-flex justify-content-between align-items-center border rounded-3 p-3 ${isActive ? "border-success border-2" : ""}`}
+                >
+                  <div className="d-flex align-items-center gap-3">
+                    {images[entry.phase] && (
+                      <img
+                        src={getImageUrl(images[entry.phase], 120)}
+                        alt=""
+                        className="rounded-2 flex-shrink-0"
+                        style={{ width: 56, height: 56, objectFit: "cover" }}
+                      />
+                    )}
+                    <div>
+                      <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                        <PhaseBadge phase={entry.phase} />
+                        {isActive && <span className="badge bg-success">VIGENTE AHORA</span>}
+                      </div>
+                      <div className="text-muted small">
+                        Desde {formatDateTime(entry.startsAt)} hasta {formatEndDateTime(entry.endsAt)}
+                      </div>
+                      {entry.message && <div className="small text-dark">{entry.message}</div>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger flex-shrink-0"
+                    onClick={() => handleRemove(entry)}
+                    disabled={saving}
+                  >
+                    <i className="bi bi-trash"></i>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white p-4 rounded-3 shadow-sm mb-4 text-start">
+        <h3 className="fw-bold fs-6 mb-1 text-dark">Imagen de fondo por fase</h3>
         <p className="text-muted small mb-3">
           Una sola imagen por fase, compartida por todas las entradas
           programadas con esa fase. Subir una nueva reemplaza la
@@ -253,15 +335,26 @@ function SeasonPhaseTab() {
         <div className="d-flex flex-column gap-3">
           {PHASES.map((p) => (
             <div key={p.value} className="d-flex align-items-center gap-3 border rounded-3 p-3 flex-wrap">
-              <div style={{ minWidth: 120 }}>
-                <strong>{p.label}</strong>
-                {images[p.value] && (
+              <div style={{ minWidth: 150 }}>
+                <PhaseBadge phase={p.value} />
+              </div>
+              <div
+                className="gp-image-preview-container d-flex align-items-center justify-content-center rounded-2 flex-shrink-0"
+                style={{ width: 120, height: 68 }}
+              >
+                {images[p.value] ? (
                   <img
                     src={getImageUrl(images[p.value], 200)}
                     alt=""
-                    className="d-block mt-2 rounded-2"
-                    style={{ width: 120, height: 68, objectFit: "cover" }}
+                    className="gp-image-preview"
+                    style={{ maxWidth: "100%", maxHeight: "100%" }}
                   />
+                ) : (
+                  <span className="text-muted text-center" style={{ fontSize: 11 }}>
+                    Sin imagen
+                    <br />
+                    (degradado)
+                  </span>
                 )}
               </div>
               <div className="flex-fill" style={{ minWidth: 220 }}>
@@ -296,7 +389,12 @@ function SeasonPhaseTab() {
       </div>
 
       <div className="bg-white p-4 rounded-3 shadow-sm text-start notifications-form">
-        <h3 className="fw-bold fs-6 mb-3">Programar un cambio de fase</h3>
+        <h3 className="fw-bold fs-6 mb-3 text-dark">Programar un cambio de fase</h3>
+
+        <div className="d-flex align-items-center gap-2 mb-3">
+          <span className="text-dark small">Vista previa de la fase elegida:</span>
+          <PhaseBadge phase={form.phase} />
+        </div>
 
         <div className="gp-input-group-container">
           <div className="gp-input-group flex-column align-items-stretch">
