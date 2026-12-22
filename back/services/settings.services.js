@@ -1,5 +1,4 @@
 import { connectDB } from "./db.services.js"
-import { ObjectId } from "mongodb";
 
 const db = await connectDB();
 const settings = db.collection('Settings');
@@ -64,19 +63,28 @@ async function isNotificationsSuppressed() {
 // salga limpio de los datos). "none" es el default y mantiene el
 // comportamiento actual (sin banner).
 //
-// Pedido después: "estaría bueno poder decidir cuándo mostrar estos
-// banners... programado para X día y hora... y sumar hasta X día" — en
-// vez de un flag único, se guarda una AGENDA (`schedule`, array de
-// entradas `{ id, phase, message, startsAt, endsAt }`) para poder
-// dejar cargada de una vez toda la secuencia de la temporada baja
-// (post-temporada → vacaciones → pre-temporada, cada una con su
-// ventana de fechas). La fase efectiva en un momento dado es la de la
-// entrada cuyo rango `[startsAt, endsAt)` contiene "ahora" (si hay
-// superposición, gana la de `startsAt` más reciente); `endsAt` nulo =
-// sin fecha de corte, sigue activa hasta que la reemplace una entrada
-// posterior. Sin ninguna entrada activa, fase "none" (sin banner).
+// Pedido después (1): "estaría bueno poder decidir cuándo mostrar
+// estos banners... programado para X día y hora... y sumar hasta X
+// día" — se pasó de un flag único a una AGENDA de N entradas.
+//
+// Pedido después (2): "me gustaría que se vean las 3 fases... y que
+// al presionar editar se vea para modificar todos los datos, sin el
+// formulario por abajo" — la agenda de N entradas se simplifica a
+// exactamente **3 slots fijos** (uno por fase: `phases.pre`,
+// `phases.post`, `phases.vacaciones`), cada uno con a lo sumo una
+// ventana `{ message, startsAt, endsAt }` o `null` (sin programar). Se
+// pierde la posibilidad de cargar dos ventanas de la MISMA fase a la
+// vez (ej. dos vacaciones en años distintos) a cambio de un modelo
+// mucho más simple de editar — cubre el uso real visto hasta ahora
+// (post → vacaciones → pre, una vez cada una).
+//
+// La fase efectiva en un momento dado es la de la fase cuyo rango
+// `[startsAt, endsAt)` contiene "ahora" (si dos se solaparan por un
+// error de carga, gana la de `startsAt` más reciente); `endsAt` nulo =
+// sin fecha de corte, sigue activa indefinidamente. Si ninguna fase
+// está en rango, fase "none" (sin banner).
 const SEASON_PHASE_KEY = "seasonPhase";
-const SEASON_PHASES = ["none", "pre", "post", "vacaciones"];
+const CONFIGURABLE_PHASES = ["pre", "post", "vacaciones"];
 const DEFAULT_SEASON_PHASE_MESSAGES = {
   pre: "La próxima temporada está en camino. ¡Prepará tus predicciones!",
   post: "La temporada terminó. ¡Gracias por participar, nos vemos pronto!",
@@ -87,31 +95,27 @@ let cachedPhase = null;
 let cachedPhaseAt = 0;
 
 function computeEffectivePhase(doc, now) {
-  const active = (doc?.schedule || []).filter((e) => {
-    const starts = new Date(e.startsAt);
-    const ends = e.endsAt ? new Date(e.endsAt) : null;
-    return starts <= now && (!ends || ends > now);
-  });
+  const phases = doc?.phases || {};
+  const active = CONFIGURABLE_PHASES
+    .map((phase) => ({ phase, config: phases[phase] }))
+    .filter(({ config }) => {
+      if (!config?.startsAt) return false;
+      const starts = new Date(config.startsAt);
+      const ends = config.endsAt ? new Date(config.endsAt) : null;
+      return starts <= now && (!ends || ends > now);
+    });
 
-  if (active.length === 0) return { phase: "none", message: "", image: null, entryId: null };
+  if (active.length === 0) return { phase: "none", message: "", image: null };
 
-  active.sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
+  active.sort((a, b) => new Date(b.config.startsAt) - new Date(a.config.startsAt));
   const current = active[0];
   return {
     phase: current.phase,
-    message: current.message || DEFAULT_SEASON_PHASE_MESSAGES[current.phase] || "",
+    message: current.config.message || DEFAULT_SEASON_PHASE_MESSAGES[current.phase] || "",
     // Pedido: "agregar lo de subir imagen por fase, que siempre se
     // utilice la misma... cuando vuelva a subir se reemplace" — UNA
-    // imagen por FASE (no por entrada de la agenda), reusada por
-    // todas las entradas de esa fase. Ver images.*.
+    // imagen por FASE, reusada mientras esa fase esté configurada.
     image: doc?.images?.[current.phase] || null,
-    // Pedido: "no se entiende cuál está vigente" — qué entrada
-    // puntual de la agenda es la vigente, calculado con la hora del
-    // SERVIDOR (no la del navegador del admin: ya hubo un caso real
-    // de reloj/zona horaria desincronizada en la compu del admin que
-    // generaba falsos "no está vigente todavía"). El panel admin usa
-    // esto para marcar "VIGENTE AHORA" sin confiar en su propio reloj.
-    entryId: current.id,
   };
 }
 
@@ -163,22 +167,21 @@ async function setSeasonPhaseImage(phase, imagePublicId, adminId) {
   cachedPhase = null;
 }
 
-// Admin: la agenda completa (pasada, vigente y futura), para gestionarla
-// desde el panel. Sin cache — se pide poco (solo al abrir la tab).
-// Incluye `activeEntryId` (cuál de las entradas es la vigente AHORA,
-// según `computeEffectivePhase` contra la hora del servidor) para que
-// el panel marque "VIGENTE AHORA" sin depender del reloj del admin.
-async function getSeasonPhaseSchedule() {
+// Admin: las 3 fases con su configuración actual (o `null` si esa fase
+// todavía no se programó), para el panel. Sin cache — se pide poco
+// (solo al abrir la tab).
+async function getSeasonPhasesConfig() {
   const doc = await settings.findOne({ key: SEASON_PHASE_KEY });
-  const schedule = (doc?.schedule || [])
-    .slice()
-    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
-  const { entryId: activeEntryId } = computeEffectivePhase(doc, new Date());
-  return { schedule, activeEntryId };
+  const phases = doc?.phases || {};
+  return {
+    pre: phases.pre || null,
+    post: phases.post || null,
+    vacaciones: phases.vacaciones || null,
+  };
 }
 
-async function addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, adminId }) {
-  if (!SEASON_PHASES.includes(phase)) {
+async function setSeasonPhaseConfig(phase, { message, startsAt, endsAt }, adminId) {
+  if (!CONFIGURABLE_PHASES.includes(phase)) {
     throw new Error(`Fase inválida: ${phase}`);
   }
 
@@ -198,30 +201,33 @@ async function addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, a
     }
   }
 
-  const entry = {
-    id: new ObjectId(),
-    phase,
+  const config = {
     message: message || DEFAULT_SEASON_PHASE_MESSAGES[phase] || "",
     startsAt: starts,
     endsAt: ends,
-    createdAt: new Date(),
-    createdBy: adminId,
+    updatedAt: new Date(),
+    updatedBy: adminId,
   };
 
   await settings.updateOne(
     { key: SEASON_PHASE_KEY },
-    { $push: { schedule: entry } },
+    { $set: { [`phases.${phase}`]: config } },
     { upsert: true }
   );
 
   cachedPhase = null;
-  return entry;
+  return config;
 }
 
-async function removeSeasonPhaseScheduleEntry(entryId) {
+// "Sin programar" de nuevo — no se borra el doc entero, solo esa fase.
+async function clearSeasonPhaseConfig(phase) {
+  if (!CONFIGURABLE_PHASES.includes(phase)) {
+    throw new Error(`Fase inválida: ${phase}`);
+  }
+
   await settings.updateOne(
     { key: SEASON_PHASE_KEY },
-    { $pull: { schedule: { id: new ObjectId(entryId) } } }
+    { $unset: { [`phases.${phase}`]: "" } }
   );
 
   cachedPhase = null;
@@ -232,10 +238,10 @@ export {
   setMaintenanceMode,
   isNotificationsSuppressed,
   getSeasonPhase,
-  getSeasonPhaseSchedule,
-  addSeasonPhaseScheduleEntry,
-  removeSeasonPhaseScheduleEntry,
+  getSeasonPhasesConfig,
+  setSeasonPhaseConfig,
+  clearSeasonPhaseConfig,
   getSeasonPhaseImages,
   setSeasonPhaseImage,
-  SEASON_PHASES,
+  CONFIGURABLE_PHASES,
 };

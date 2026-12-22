@@ -16,20 +16,20 @@ async function getSeasonPhase() {
     return apiFetch("/api/settings/season-phase");
 }
 
-async function getSeasonPhaseSchedule() {
-    return apiFetch("/api/settings/season-phase/schedule");
+async function getSeasonPhasesConfig() {
+    return apiFetch("/api/settings/season-phase/phases");
 }
 
-async function addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt }) {
-    return apiFetch("/api/settings/season-phase/schedule", {
-        method: "POST",
+async function setSeasonPhaseConfig(phase, { message, startsAt, endsAt }) {
+    return apiFetch(`/api/settings/season-phase/phases/${phase}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phase, message, startsAt, endsAt }),
+        body: JSON.stringify({ message, startsAt, endsAt }),
     });
 }
 
-async function removeSeasonPhaseScheduleEntry(entryId) {
-    return apiFetch(`/api/settings/season-phase/schedule/${entryId}`, {
+async function clearSeasonPhaseConfig(phase) {
+    return apiFetch(`/api/settings/season-phase/phases/${phase}`, {
         method: "DELETE",
     });
 }
@@ -59,9 +59,9 @@ export default {
     getMaintenanceMode,
     updateMaintenanceMode,
     getSeasonPhase,
-    getSeasonPhaseSchedule,
-    addSeasonPhaseScheduleEntry,
-    removeSeasonPhaseScheduleEntry,
+    getSeasonPhasesConfig,
+    setSeasonPhaseConfig,
+    clearSeasonPhaseConfig,
     getSeasonPhaseImages,
     uploadSeasonPhaseImage,
     deleteSeasonPhaseImage,

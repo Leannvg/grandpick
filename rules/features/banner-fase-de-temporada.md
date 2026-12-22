@@ -26,25 +26,28 @@ fechas hardcodeadas a ajustar cada año. Se eligió el mismo patrón que
 `modo-mantenimiento.md` (`maintenanceMode`): un admin elige la fase a
 mano desde el panel, sin deploy.
 
-## Decisión 2: agenda de cambios, no un toggle único
+## Decisión 2: agenda de cambios, no un toggle único (SUPERADA por la decisión 5)
 
 Pedido después: "estaría bueno poder decidir cuándo mostrar estos
 banners... programado para X día y hora... y sumar hasta X día" — en
-vez de un flag plano `{ phase, message }`, `seasonPhase` guarda una
-**agenda** (`schedule`, array de `{ id, phase, message, startsAt,
+vez de un flag plano `{ phase, message }`, `seasonPhase` pasó a guardar
+una **agenda** (`schedule`, array de `{ id, phase, message, startsAt,
 endsAt }`), para poder dejar cargada de una sola vez toda la secuencia
 de la temporada baja (post-temporada → vacaciones → pre-temporada,
 cada una con su ventana de fechas) sin tener que volver a entrar al
 panel en cada transición.
 
 La fase **efectiva** en un momento dado (lo que ve un visitante AHORA)
-se calcula contra `now`, no se guarda aparte: de las entradas cuyo
-rango `[startsAt, endsAt)` contiene el momento actual, gana la de
-`startsAt` más reciente (si hay superposición); `endsAt` nulo = sigue
+se calculaba contra `now`, no se guardaba aparte: de las entradas cuyo
+rango `[startsAt, endsAt)` contenía el momento actual, ganaba la de
+`startsAt` más reciente (si había superposición); `endsAt` nulo = sigue
 activa hasta que la reemplace una entrada posterior; sin ninguna
-entrada activa, fase `"none"` (sin banner). Verificado con una prueba
-pura de la función (`computeEffectivePhase`, casos de límite:
-solapamiento, sin fecha de fin, agenda vacía) — ver "Probado".
+entrada activa, fase `"none"` (sin banner).
+
+**Este modelo de N entradas libres por agenda se reemplazó un día
+después por 3 slots fijos (uno por fase) — ver Decisión 5.** La regla
+de "la fase vigente es la que tiene `now` dentro de su rango" se
+mantiene igual, solo cambió el storage (de un array a 3 campos fijos).
 
 ## Decisión 3: una imagen por FASE, no por entrada de la agenda
 
@@ -58,38 +61,42 @@ una fase reusa `resolveImage` (`back/middleware/helpers.middleware.js`
 para `banner_img`): si ya había imagen, la borra de Cloudinary antes de
 subir la nueva, así nunca se acumulan versiones viejas.
 
-## Backend
+## Backend (estado actual — ver Decisión 5 para el storage de `phases`)
 
 - `back/services/settings.services.js`: key `seasonPhase` en
-  `Settings` — `{ key, schedule: [...], images: { pre, post,
-  vacaciones } }`. `phase` uno de `"none" | "pre" | "post" |
-  "vacaciones"` (`"none"` solo como resultado de "sin entrada activa",
-  no se programa una entrada ni se sube imagen con esa fase).
+  `Settings` — `{ key, phases: { pre, post, vacaciones }, images: {
+  pre, post, vacaciones } }`. Cada `phases.<fase>` es `{ message,
+  startsAt, endsAt, updatedAt, updatedBy }` o no existe (fase "sin
+  programar").
   - `getSeasonPhase()` → fase efectiva ahora mismo + `image` de esa
     fase (cache en memoria 5s, mismo patrón que `getMaintenanceMode`)
     — es lo único público.
-  - `getSeasonPhaseSchedule()` → agenda completa (admin), sin cache.
-  - `addSeasonPhaseScheduleEntry({ phase, message, startsAt, endsAt, adminId })`
-    → valida el enum y las fechas (`endsAt` debe ser posterior a
-    `startsAt` si se manda), `$push` con `upsert`, invalida cache.
-  - `removeSeasonPhaseScheduleEntry(entryId)` → `$pull` por `id`,
-    invalida cache. No hay "editar" — se borra y se vuelve a cargar.
+  - `getSeasonPhasesConfig()` → las 3 fases con su config actual (o
+    `null`), para el panel. Sin cache.
+  - `setSeasonPhaseConfig(phase, { message, startsAt, endsAt }, adminId)`
+    → valida el enum (`pre`/`post`/`vacaciones`, nunca `"none"`) y las
+    fechas (`endsAt` debe ser posterior a `startsAt` si se manda),
+    `$set` en `phases.<fase>` (reemplaza lo que hubiera — es upsert
+    de ESA fase, no se acumula), invalida cache.
+  - `clearSeasonPhaseConfig(phase)` → `$unset` de `phases.<fase>`,
+    invalida cache. Vuelve a "sin programar" (el banner de esa fase
+    deja de poder mostrarse).
   - `getSeasonPhaseImages()` → `{ pre, post, vacaciones }` (public_id
     de Cloudinary o `null` cada una), para precargar el panel.
   - `setSeasonPhaseImage(phase, imagePublicId, adminId)` → `$set` en
     `images.<fase>`, invalida cache.
 - `back/api/controllers/settings.api.controllers.js`:
   `getSeasonPhaseStatus` (público, fase efectiva + imagen — nunca
-  expone la agenda completa a un visitante anónimo) +
-  `getSeasonPhaseSchedule`/`addSeasonPhaseScheduleEntry`/
-  `removeSeasonPhaseScheduleEntry`/`getSeasonPhaseImages`/
+  expone las otras fases a un visitante anónimo) +
+  `getSeasonPhasesConfig`/`setSeasonPhaseConfig`/
+  `clearSeasonPhaseConfig`/`getSeasonPhaseImages`/
   `uploadSeasonPhaseImage`/`deleteSeasonPhaseImage` (admin).
   `uploadSeasonPhaseImage` arma `currentImage` desde
   `getSeasonPhaseImages()[phase]` y se lo pasa a `resolveImage` — ahí
   vive el "reemplazar, no acumular".
 - `back/api/routes/settings.api.routes.js`: `GET /api/settings/season-phase`
-  (público) + `GET/POST /api/settings/season-phase/schedule` +
-  `DELETE /api/settings/season-phase/schedule/:entryId` +
+  (público) + `GET /api/settings/season-phase/phases` +
+  `PUT/DELETE /api/settings/season-phase/phases/:phase` +
   `GET /api/settings/season-phase/images` +
   `POST/DELETE /api/settings/season-phase/images/:phase`
   (`multerControl.single("image")` en el `POST`, admin).
@@ -99,16 +106,17 @@ subir la nueva, así nunca se acumulan versiones viejas.
 - `front/src/hooks/useNextRace.js`: `useSeasonPhase(enabled)` — pide
   solo la fase efectiva (`GET /api/settings/season-phase` →
   `{ phase, message, image }`) solo si `enabled`, para no pedirla en
-  cada carga cuando ya hay una carrera real.
+  cada carga cuando ya hay una carrera real. **No cambió con la
+  Decisión 5** — el contrato público es el mismo desde la Decisión 2.
 - `GpHeroBanner.jsx`/`NextRaceCTA.jsx`: con `seasonPhase.image`
   cargada, usan una foto real de fondo (mismo `getImageUrl` que la
   foto de circuito, con overlay propio) en vez del degradado
-  `--fallback`; sin imagen, mismo degradado + ícono de antes.
-- `front/src/components/dashboardTabs/SeasonPhaseTab.jsx`: suma una
-  sección "Imagen de fondo por fase" — 3 filas (pre/post/vacaciones),
-  cada una con vista previa (si hay), `UploadImage` (componente
-  reusado, ya usado por `CircuitForm`/`FloatingEditProfile`) +
-  "Guardar" (sube/reemplaza) + "Quitar" (vuelve al degradado).
+  `--fallback`; sin imagen, mismo degradado + ícono de antes. Tampoco
+  cambiaron con la Decisión 5.
+- `front/src/components/dashboardTabs/SeasonPhaseTab.jsx`: ver
+  Decisión 5 para el bloque "Agenda programada"; la sección "Imagen de
+  fondo por fase" (3 filas, `UploadImage` reusado, "Guardar"/"Quitar")
+  sigue igual, en su propio contenedor separado.
 
 ## Decisión 4: rediseño de UX del panel (texto invisible + sin contexto)
 
@@ -144,6 +152,41 @@ Además del fix de color, rediseño de fondo:
 - Fechas de fin sin valor ya no muestran "—" (ambiguo): ahora dicen
   explícitamente "sin fecha de fin (sigue hasta el próximo cambio)".
 
+## Decisión 5: 3 slots fijos por fase, no una agenda libre de N entradas
+
+Pedido: "me gustaría que se vean las 3 fases en agenda programada
+como se ve ahora y que al presionar un botón de editar ahí se vea
+para modificar todos los datos y no tener el formulario por abajo y
+la carga de imágenes en otro contenedor". Se confirmó con el usuario
+(pregunta explícita) que esto implicaba simplificar el modelo: en vez
+de `schedule` (array de N entradas, pudiendo cargar dos ventanas de
+la MISMA fase a la vez), `phases.<fase>` — **exactamente un slot por
+fase** (`pre`/`post`/`vacaciones`), con a lo sumo una ventana
+`{ message, startsAt, endsAt }` cada uno, o ninguna ("sin programar").
+Se pierde poder cargar, por ejemplo, dos "vacaciones" en años
+distintos a la vez — pero cubre el uso real visto hasta ahora
+(post → vacaciones → pre, una vez cada una) con un modelo mucho más
+simple de entender y editar.
+
+`computeEffectivePhase` ahora itera las 3 fases en vez de un array:
+de las que tienen `now` dentro de `[startsAt, endsAt)`, gana la de
+`startsAt` más reciente (mismo criterio de desempate que antes, para
+el caso raro de que dos fases se solapen por un error de carga).
+
+UI (`SeasonPhaseTab.jsx`): la sección "Agenda programada" pasa a
+mostrar **siempre las 3 fases** (antes: una lista que podía tener 0,
+1 o N entradas, sin garantía de cubrir las 3). Cada tarjeta de fase
+tiene un botón "Editar" (o "Programar" si esa fase no tiene nada
+cargado) que abre el formulario de fechas/mensaje **inline, en esa
+misma tarjeta** — ya no hay un formulario de "agregar" siempre visible
+al final de la página. "VIGENTE AHORA" se simplifica también: ya no
+hace falta el `activeEntryId` calculado por el backend (eso resolvía
+"cuál de N entradas es la activa"); con 3 slots fijos alcanza con
+comparar `currentPhase.phase === fase` directamente, sin ninguna
+dependencia de fechas en el cliente. La sección "Imagen de fondo por
+fase" queda en su propio contenedor separado, sin cambios, tal como
+se pidió explícitamente.
+
 ## Qué NO se tocó
 
 - No hay inferencia automática de fecha para elegir la fase — queda
@@ -154,6 +197,21 @@ Además del fix de color, rediseño de fondo:
 
 ## Probado
 
+- 3 slots fijos por fase + edición inline (Decisión 5): verificado
+  visualmente en local con la misma técnica de siempre (ruta temporal
+  `/test-season-phase-tab` + datos mock + `showStandby` hardcodeado,
+  todo revertido antes de commitear, confirmado con `git diff` sin
+  residuos). Capturas confirmaron las 3 tarjetas de fase siempre
+  visibles (una con "VIGENTE AHORA" + borde verde, una con fechas
+  cargadas y botón "Editar", una "Sin programar" con botón
+  "Programar"), y que clickear "Editar" abre el formulario inline
+  correctamente precargado (fechas convertidas de UTC a hora local del
+  navegador, mensaje existente) dentro de esa misma tarjeta, sin
+  ningún formulario separado al final de la página.
+  `computeEffectivePhase()` sobre `phases` (en vez de `schedule`):
+  prueba pura aparte con casos de límite (antes de la primera fase,
+  dentro de cada una de las 3, mucho después de la última con `endsAt`
+  nulo, ninguna fase configurada, doc vacío) — todos correctos.
 - Rediseño de `SeasonPhaseTab.jsx` (fix de texto invisible + vista
   previa + `PhaseBadge` + "VIGENTE AHORA"): verificado visualmente en
   local con la misma técnica de siempre — una ruta temporal

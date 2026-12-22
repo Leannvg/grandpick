@@ -2,6 +2,42 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-22 · Panel de fase de temporada: 3 slots fijos + edición inline
+
+- Pedido: "me gustaría que se vean las 3 fases en agenda programada
+  como se ve ahora y que al presionar un botón de editar ahí se vea
+  para modificar todos los datos y no tener el formulario por abajo y
+  la carga de imágenes en otro contenedor". Se confirmó con el
+  usuario (pregunta explícita) que esto implicaba cambiar el modelo
+  de datos: de una agenda libre (`schedule`, array de N entradas,
+  permitiendo dos ventanas de la misma fase a la vez) a **3 slots
+  fijos** (`phases.pre`/`phases.post`/`phases.vacaciones`), cada uno
+  con a lo sumo una ventana `{ message, startsAt, endsAt }` o ninguna.
+- Backend (`back/services/settings.services.js`): `computeEffectivePhase`
+  pasa a iterar las 3 fases en vez de un array de entradas (mismo
+  criterio de desempate: gana el `startsAt` más reciente si hubiera
+  solapamiento). Se reemplazan `getSeasonPhaseSchedule`/
+  `addSeasonPhaseScheduleEntry`/`removeSeasonPhaseScheduleEntry` por
+  `getSeasonPhasesConfig`/`setSeasonPhaseConfig`/
+  `clearSeasonPhaseConfig`. Rutas nuevas: `GET
+  /api/settings/season-phase/phases` + `PUT/DELETE
+  /api/settings/season-phase/phases/:phase` (reemplazan las de
+  `/schedule`). El contrato público (`GET /api/settings/season-phase`
+  → `{ phase, message, image }`) no cambió.
+- Frontend (`SeasonPhaseTab.jsx`): "Agenda programada" pasa a mostrar
+  siempre las 3 tarjetas de fase (antes: lista de 0/1/N entradas sin
+  garantía de cubrir las 3). Cada tarjeta tiene "Editar"/"Programar"
+  que abre el formulario de fechas/mensaje **inline, en esa misma
+  tarjeta** — se eliminó el formulario de "agregar" que quedaba
+  siempre visible al final de la página. "VIGENTE AHORA" se simplifica
+  (ya no hace falta `activeEntryId`: con 3 slots fijos alcanza con
+  comparar `currentPhase.phase` directo). La sección "Imagen de fondo
+  por fase" queda igual, en su propio contenedor separado.
+- Verificado visualmente en local (ruta temporal + datos mock +
+  `showStandby` hardcodeado, todo revertido antes de commitear) y con
+  una prueba pura de `computeEffectivePhase()` sobre el nuevo storage
+  `phases`. Ver `rules/features/banner-fase-de-temporada.md`.
+
 ## 2026-12-22 · Panel de fase de temporada: rediseño de UX + fix de texto invisible
 
 - Pedido: "este formulario es muy poco intuitivo, no se entiende que

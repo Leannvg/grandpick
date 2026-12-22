@@ -67,40 +67,40 @@ function statusForError(err) {
   return VALIDATION_PREFIXES.some((p) => err.message?.startsWith(p)) ? 400 : 500;
 }
 
-// Admin: agenda completa (pasada/vigente/futura) para gestionarla.
-async function getSeasonPhaseSchedule(req, res) {
+// Admin: las 3 fases con su config actual (o null si no está
+// programada), para gestionarlas desde el panel.
+async function getSeasonPhasesConfig(req, res) {
   try {
-    const { schedule, activeEntryId } = await settingsServices.getSeasonPhaseSchedule();
-    res.status(200).json({ schedule, activeEntryId });
+    const phases = await settingsServices.getSeasonPhasesConfig();
+    res.status(200).json({ phases });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 }
 
-async function addSeasonPhaseScheduleEntry(req, res) {
+async function setSeasonPhaseConfig(req, res) {
   try {
-    const { phase, message, startsAt, endsAt } = req.body;
+    const { phase } = req.params;
+    const { message, startsAt, endsAt } = req.body;
 
-    const entry = await settingsServices.addSeasonPhaseScheduleEntry({
+    const config = await settingsServices.setSeasonPhaseConfig(
       phase,
-      message,
-      startsAt,
-      endsAt,
-      adminId: req.usuario.id,
-    });
+      { message, startsAt, endsAt },
+      req.usuario.id
+    );
 
-    res.status(200).json({ message: "Cambio de fase programado.", entry });
+    res.status(200).json({ message: "Fase actualizada.", config });
   } catch (err) {
     res.status(statusForError(err)).json({ message: err.message });
   }
 }
 
-async function removeSeasonPhaseScheduleEntry(req, res) {
+async function clearSeasonPhaseConfig(req, res) {
   try {
-    await settingsServices.removeSeasonPhaseScheduleEntry(req.params.entryId);
-    res.status(200).json({ message: "Cambio de fase eliminado de la agenda." });
+    await settingsServices.clearSeasonPhaseConfig(req.params.phase);
+    res.status(200).json({ message: "Fase sin programar de nuevo." });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(statusForError(err)).json({ message: err.message });
   }
 }
 
@@ -175,9 +175,9 @@ export {
   getMaintenanceStatus,
   updateMaintenanceMode,
   getSeasonPhaseStatus,
-  getSeasonPhaseSchedule,
-  addSeasonPhaseScheduleEntry,
-  removeSeasonPhaseScheduleEntry,
+  getSeasonPhasesConfig,
+  setSeasonPhaseConfig,
+  clearSeasonPhaseConfig,
   getSeasonPhaseImages,
   uploadSeasonPhaseImage,
   deleteSeasonPhaseImage,

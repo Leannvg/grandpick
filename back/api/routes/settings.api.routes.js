@@ -12,12 +12,12 @@ route.route("/api/settings/maintenance-mode")
 route.route("/api/settings/season-phase")
     .get(SettingsController.getSeasonPhaseStatus)
 
-route.route("/api/settings/season-phase/schedule")
-    .get(autenticado, admin, SettingsController.getSeasonPhaseSchedule)
-    .post(autenticado, admin, SettingsController.addSeasonPhaseScheduleEntry)
+route.route("/api/settings/season-phase/phases")
+    .get(autenticado, admin, SettingsController.getSeasonPhasesConfig)
 
-route.route("/api/settings/season-phase/schedule/:entryId")
-    .delete(autenticado, admin, SettingsController.removeSeasonPhaseScheduleEntry)
+route.route("/api/settings/season-phase/phases/:phase")
+    .put(autenticado, admin, SettingsController.setSeasonPhaseConfig)
+    .delete(autenticado, admin, SettingsController.clearSeasonPhaseConfig)
 
 route.route("/api/settings/season-phase/images")
     .get(autenticado, admin, SettingsController.getSeasonPhaseImages)
