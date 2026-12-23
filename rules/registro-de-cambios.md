@@ -16,9 +16,17 @@ Orden cronológico inverso (lo más nuevo arriba).
   temporada" (posición, puntos, aciertos, predicciones) y 3 tarjetas de
   vidrio (Mi historial, Ranking final, Tutoriales). Toggle Escritorio/Celular
   y alto de ventana; marco "Hoy" debajo para comparar.
-- Causa raíz documentada: `GpHeroBanner` devuelve `null` sin carrera y
-  `.main-content.hero-banner-content` tiene `flex-grow: 0`. El prototipo lo
-  resuelve con una franja oscura `flex: 1` que rellena hasta el footer.
+- Causa raíz documentada: `.main-content.hero-banner-content` tiene
+  `flex-grow: 0` (el footer flota) y, sin una fase de temporada vigente,
+  `GpHeroBanner` no renderiza nada. El prototipo lo resuelve con una franja
+  oscura `flex: 1` que rellena hasta el footer.
+- **Ojo al mergear con `main`**: se descubrió recién ahí que Leandro ya había
+  agregado los banners de fase de temporada (entradas del 2026-12-21/22),
+  que cubren el hero de arriba cuando hay una fase vigente. Mi prototipo se
+  diseñó contra el caso sin fase, así que el hero propio y el banner de fase
+  se pisan. La integración (banner de fase arriba + solo la franja/"Tu
+  temporada"/accesos debajo, con el hero propio de fallback sin fase) queda
+  como decisión pendiente en el feature doc.
 - Verificado en `npm run dev` (capturas de escritorio, celular y 1400 px de
   alto, sin errores de consola ni scroll horizontal) y `npm run build` sigue
   compilando. Detalle y plan de la Fase 2:

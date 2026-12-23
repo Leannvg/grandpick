@@ -19,11 +19,33 @@ siguiente, aunque falten meses).
 
 ### Causa raíz de lo "mal ubicado"
 
-1. `GpHeroBanner` (montado en `App.jsx`) hace `if (!race) return null` → sin hero.
+1. Sin carrera, `GpHeroBanner` (montado en `App.jsx`) no tenía qué mostrar → sin
+   hero. **Actualización (2026-12-23, al mergear con `main`)**: Leandro agregó
+   los banners de fase de temporada ([banner-fase-de-temporada.md](./banner-fase-de-temporada.md)):
+   si un admin programó una fase vigente (pre/post/vacaciones), `GpHeroBanner`
+   muestra ícono + título + mensaje (+ foto opcional) también en `/predictions`.
+   Con fase `none` (nada vigente) sigue sin renderizar nada. El prototipo y las
+   capturas de esta feature se hicieron contra ese caso (sin fase), antes de
+   enterarme de ese cambio — ver "Integración con el banner de fase" abajo.
 2. `.main-content.hero-banner-content { flex-grow: 0 }` (`globals.css`). Se puso
    a propósito para que no apareciera un hueco celeste en pre-ventana (ver el
    comentario ahí), pero con una página corta el `<main>` ya no empuja al
-   footer hacia abajo.
+   footer hacia abajo. **Sigue igual en `main`**: aun con el banner de fase
+   arriba, `Predictions.jsx` muestra debajo el `.info-message` y el footer flota.
+
+### Integración con el banner de fase (decisión pendiente)
+
+El hero del prototipo y el banner de fase de Leandro cumplen el mismo rol, así
+que no pueden convivir tal cual (se duplicaría el mensaje). Propuesta a
+confirmar con el usuario/Leandro antes de la Fase 2:
+
+- **Con fase vigente**: el banner de arriba es el de fase (no se toca) y el
+  componente nuevo aporta solo lo de abajo: franja oscura `flex: 1` + "Tu
+  temporada" + los 3 accesos, en lugar del `.info-message`.
+- **Sin fase (`none`)**: el hero propio del prototipo (degradado + bandera a
+  cuadros + aviso) actúa de fallback, para que nunca quede la pantalla vacía.
+- Alternativa más simple: usar siempre el hero propio y dejar que el banner de
+  fase se oculte en `/predictions`.
 
 ## Fase 1 — Prototipo en el laboratorio (hecha)
 
@@ -95,6 +117,8 @@ Solo si se aprueba el diseño:
 
 ### Fuera de alcance (anotado)
 
-- Home también queda sin banner cuando no hay carrera (`GpHeroBanner` devuelve
-  `null`; `NextRaceCTA` en el resto de las páginas). No se tocó; conviene revisarlo
-  aparte con el mismo criterio.
+- Home y el resto del sitio ya tienen su cobertura para este estado con los
+  banners de fase de temporada (`GpHeroBanner` / `NextRaceCTA`). Este diseño
+  solo toca el cuerpo de `/predictions` (y el footer flotante, que sí afecta a
+  cualquier página con `.hero-banner-content` y poco contenido, ej. Home sin
+  carrera: conviene revisarlo con el mismo criterio).

@@ -273,11 +273,14 @@ function PrototypesSection() {
           Pedido: "pensar el diseño de la página de predicciones para los
           momentos donde no hay futuras carreras, por ejemplo cuando termina
           la temporada... que siga la estética que venimos utilizando".
-          Hoy (marco de abajo) esa pantalla es una cajita suelta sin banner
-          arriba y con el footer flotando a mitad de pantalla, con el
-          degradado del body asomando debajo (<code>.main-content.hero-banner-content</code>{" "}
-          tiene <code>flex-grow: 0</code> en esa ruta y el banner no se
-          renderiza sin carrera). La propuesta: un hero con el mismo
+          Hoy (marco de abajo, sin ninguna fase de temporada programada)
+          esa pantalla es una cajita suelta sin banner arriba y con el
+          footer flotando a mitad de pantalla, con el degradado del body
+          asomando debajo (<code>.main-content.hero-banner-content</code>{" "}
+          tiene <code>flex-grow: 0</code> en esa ruta). Ojo: con una fase
+          vigente (pre/post/vacaciones, panel admin) ya aparece el banner de
+          fase arriba; el hero de esta propuesta lo duplicaría — cómo
+          integrarlos está pendiente (ver el doc). La propuesta: un hero con el mismo
           degradado que el banner sin foto (sin foto a propósito, así no
           hace falta buscar la "última carrera del año") y bandera a cuadros
           de motivo; el aviso explícito; "Tu temporada" con tus números
