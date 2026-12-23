@@ -2,6 +2,28 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-23 · Laboratorio: prototipo de Predicciones sin próximas carreras
+
+- Pedido: "pensar el diseño de la página de predicciones para los momentos
+  donde no hay futuras carreras, por ejemplo cuando termina la temporada...
+  que siga la estética que venimos utilizando... primero ver la idea en el
+  laboratorio". Hoy esa pantalla es un `.info-message` suelto, sin banner y
+  con el footer flotando a mitad de pantalla.
+- Fase 1, solo en el lab (cero impacto en producción, `vite build` no lo
+  procesa): `front/src/lab/sections/SeasonEndPrototype.jsx` + `seasonEnd.css`
+  (prefijo `se-proto-`), nuevo bloque en Prototipos. Hero con el degradado
+  del banner sin foto + bandera a cuadros, aviso explícito, panel "Tu
+  temporada" (posición, puntos, aciertos, predicciones) y 3 tarjetas de
+  vidrio (Mi historial, Ranking final, Tutoriales). Toggle Escritorio/Celular
+  y alto de ventana; marco "Hoy" debajo para comparar.
+- Causa raíz documentada: `GpHeroBanner` devuelve `null` sin carrera y
+  `.main-content.hero-banner-content` tiene `flex-grow: 0`. El prototipo lo
+  resuelve con una franja oscura `flex: 1` que rellena hasta el footer.
+- Verificado en `npm run dev` (capturas de escritorio, celular y 1400 px de
+  alto, sin errores de consola ni scroll horizontal) y `npm run build` sigue
+  compilando. Detalle y plan de la Fase 2:
+  [features/predicciones-sin-carreras.md](./features/predicciones-sin-carreras.md).
+
 ## 2026-12-17 · Modo mantenimiento: los admins sí reciben notificaciones push
 
 - Pedido: "necesito que los admins sí reciban notificaciones, ya que

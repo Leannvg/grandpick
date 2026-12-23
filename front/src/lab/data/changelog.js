@@ -9,6 +9,12 @@
 // corta: fecha, título, 2-3 líneas de qué cambió y por qué.
 export const DESIGN_CHANGELOG = [
   {
+    date: "2026-12-23",
+    title: "Laboratorio: Predicciones sin próximas carreras (fin de temporada)",
+    summary:
+      "Nuevo prototipo en \"Prototipos\" para cuando no hay carrera que predecir: hero con el degradado del banner y bandera a cuadros, aviso explícito, \"Tu temporada\" con tus números y 3 accesos de vidrio. Una franja oscura rellena hasta el footer, que hoy queda flotando. Todavía no está en producción; se compara contra la pantalla actual en el mismo lab.",
+  },
+  {
     date: "2026-11-20",
     title: "Podio de usuarios: nuevas ilustraciones de 2º y 3º",
     summary:

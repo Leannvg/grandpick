@@ -106,6 +106,13 @@ evitar reinventar algo que ya está hecho. Entry point HTML separado
     `VITE_GOOGLE_CLIENT_ID` en `front/.env` (ignorado por git): si está,
     muestra el botón oficial de Google; si no, un botón simulado. Ver
     [features/login-google.md](./features/login-google.md).
+  - Prototipo de **Predicciones sin próximas carreras / fin de temporada**
+    (`sections/SeasonEndPrototype.jsx` + `seasonEnd.css`): marco de página
+    simulado (nav mock + hero + franja oscura + `Footer` real) con toggle
+    Escritorio/Celular y alto de ventana, y un marco "Hoy" para comparar.
+    Responsive con container queries sobre el marco (en producción pasan a
+    `@media`). Ver
+    [features/predicciones-sin-carreras.md](./features/predicciones-sin-carreras.md).
   - Ojo con `CountrySelect` en el lab: depende de una API externa con clave
     (`VITE_API_COUNTRIES`) y rompe la pantalla si falta `front/.env`; en los
     prototipos usar `SearchableSelect` con una lista fija.
