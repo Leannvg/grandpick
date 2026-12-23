@@ -2,6 +2,20 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-23 · Prototipo de Predicciones sin carreras: acentos de color opcionales
+
+- Pedido: el usuario aprobó el diseño (banner sin foto + textura de bandera a
+  cuadros) y pidió "agregar un poco" de `--color-stat-sprint` (#FFCD56) y
+  `--color-next` (#D40000) en algún detalle, para probarlos.
+- `SeasonEndPrototype.jsx` + `seasonEnd.css`: dos interruptores independientes
+  ("Acentos de color", activados por defecto, solo en la propuesta). Amarillo:
+  número de "Posición final" y trofeo de "Ranking final". Rojo: franja
+  inclinada bajo el título del hero (con una amarilla) y marca inclinada antes
+  de "Tu temporada". Con ambos apagados queda el diseño anterior sin cambios.
+- Verificado en el dev server (escritorio y celular, acentos activados y
+  apagados, sin scroll horizontal). Detalle y criterio en
+  [features/predicciones-sin-carreras.md](./features/predicciones-sin-carreras.md).
+
 ## 2026-12-23 · Laboratorio: prototipo de Predicciones sin próximas carreras
 
 - Pedido: "pensar el diseño de la página de predicciones para los momentos

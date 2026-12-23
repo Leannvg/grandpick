@@ -517,3 +517,109 @@
     margin-left: auto;
   }
 }
+
+/* ── Acentos de color opcionales (pedido: probar --color-stat-sprint y
+   --color-next en algún detalle) ───────────────────────────────────────── */
+/* Se activan con .se-proto-frame--yellow / --red (interruptores de la barra
+   del prototipo). Sin ninguna de las dos clases queda el diseño base
+   aprobado, sin cambios. Se usan los TOKENS de globals.css, no hex sueltos.
+   Criterio: pocos detalles, todos decorativos o de énfasis (nunca texto
+   largo en rojo) — el sitio sigue siendo azul en un ~95%.
+   - Amarillo (el color del chip "sprint" y del badge de "vacaciones" del
+     panel admin) → lo que es un logro: el número de "Posición final" y el
+     trofeo de "Ranking final".
+   - Rojo (el de "próxima carrera" / chip "race", y el de las franjas del
+     logo) → detalles de "cierre/bandera": franja del hero y marca del
+     título de "Tu temporada". */
+
+/* Chips del interruptor */
+.se-proto-chip__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: rgba(255, 255, 255, .35);
+}
+
+.se-proto-chip--yellow .se-proto-chip__dot {
+  background: var(--color-stat-sprint, #FFCD56);
+}
+
+.se-proto-chip--red .se-proto-chip__dot {
+  background: var(--color-next, #D40000);
+}
+
+.se-proto-chip--yellow.is-active {
+  background: rgba(255, 205, 86, .16);
+  border-color: var(--color-stat-sprint, #FFCD56);
+}
+
+.se-proto-chip--red.is-active {
+  background: rgba(212, 0, 0, .22);
+  border-color: var(--color-next, #D40000);
+}
+
+/* Franjas inclinadas del hero (recuerdan a las del logo): una por color
+   activo; si no hay ninguno activo, no se ve nada. */
+.se-proto-hero__stripes {
+  display: none;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 0 6px;
+}
+
+.se-proto-frame--yellow .se-proto-hero__stripes,
+.se-proto-frame--red .se-proto-hero__stripes {
+  display: flex;
+}
+
+.se-proto-hero__stripe {
+  display: none;
+  width: 34px;
+  height: 6px;
+  border-radius: 1px;
+  transform: skewX(-32deg);
+}
+
+.se-proto-frame--red .se-proto-hero__stripe--red {
+  display: block;
+  background: var(--color-next, #D40000);
+}
+
+.se-proto-frame--yellow .se-proto-hero__stripe--yellow {
+  display: block;
+  background: var(--color-stat-sprint, #FFCD56);
+}
+
+/* Marca roja inclinada antes del título "Tu temporada" */
+.se-proto-frame--red .se-proto-season__title::before {
+  content: "";
+  flex-shrink: 0;
+  width: 5px;
+  height: 15px;
+  margin-right: -2px;
+  background: var(--color-next, #D40000);
+  transform: skewX(-20deg);
+}
+
+/* Amarillo: el número que importa ("Posición final") y el trofeo */
+.se-proto-frame--yellow .se-proto-stat--highlight {
+  background: rgba(255, 205, 86, .1);
+  border-color: rgba(255, 205, 86, .55);
+}
+
+.se-proto-frame--yellow .se-proto-stat--highlight .se-proto-stat__value {
+  color: var(--color-stat-sprint, #FFCD56);
+}
+
+.se-proto-frame--yellow .se-proto-action--ranking .se-proto-action__icon {
+  color: var(--color-stat-sprint, #FFCD56);
+  background: rgba(255, 205, 86, .1);
+  border-color: rgba(255, 205, 86, .45);
+}
+
+.se-proto-frame--yellow .se-proto-action--ranking:hover {
+  border-color: rgba(255, 205, 86, .55);
+}

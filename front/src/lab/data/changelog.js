@@ -10,6 +10,12 @@
 export const DESIGN_CHANGELOG = [
   {
     date: "2026-12-23",
+    title: "Predicciones sin carreras: acentos amarillo y rojo (en prueba)",
+    summary:
+      "El prototipo de \"sin próximas carreras\" suma dos interruptores para probar un poco de --color-stat-sprint (amarillo: \"Posición final\" y el trofeo) y --color-next (rojo: franja inclinada bajo el título y marca en \"Tu temporada\"). Apagados, queda el diseño aprobado sin cambios.",
+  },
+  {
+    date: "2026-12-23",
     title: "Laboratorio: Predicciones sin próximas carreras (fin de temporada)",
     summary:
       "Nuevo prototipo en \"Prototipos\" para cuando no hay carrera que predecir: hero con el degradado del banner y bandera a cuadros, aviso explícito, \"Tu temporada\" con tus números y 3 accesos de vidrio. Una franja oscura rellena hasta el footer, que hoy queda flotando. Todavía no está en producción; se compara contra la pantalla actual en el mismo lab.",

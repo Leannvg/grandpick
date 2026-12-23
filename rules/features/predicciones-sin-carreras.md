@@ -92,6 +92,37 @@ confirmar con el usuario/Leandro antes de la Fase 2:
 - **Animación** (regla del proyecto: `framer-motion`): entrada del hero (fade +
   `y`), `Reveal` escalonado en el panel y las tarjetas, `whileHover` con
   `transition` propia; respeta `useReducedMotion()`.
+- **Fondo y textura aprobados tal cual** (feedback del usuario: "me gusta mucho
+  cómo se ve con el banner sin foto y la textura de bandera a cuadros,
+  mantengamos el diseño así").
+
+### Acentos de color opcionales (en prueba)
+
+Pedido: "agregar un poco de `--color-stat-sprint` (#FFCD56) y `--color-next`
+(#D40000) en algún detalle, para probarlos". Se implementó como **dos
+interruptores independientes** en la barra del prototipo ("Acentos de color"),
+activados por defecto y solo sobre la propuesta (el marco "Hoy" no cambia).
+Con los dos apagados queda el diseño base aprobado, idéntico. Clases:
+`.se-proto-frame--yellow` / `--red` (`seasonEnd.css`, sección final). Se usan
+los **tokens** de `globals.css`, no hex sueltos.
+
+Criterio: pocos detalles, decorativos o de énfasis, nunca texto largo en rojo
+(el sitio sigue siendo azul en ~95%).
+
+- **Amarillo** (`--color-stat-sprint`; en el panel admin es el color del badge
+  de la fase "vacaciones") → lo que es un logro: el número de **"Posición
+  final"** (borde, fondo tenue y valor) y el **trofeo** de la tarjeta "Ranking
+  final" (más su borde en hover).
+- **Rojo** (`--color-next`, el de "próxima carrera"/chip "race" y el de las
+  franjas del logo) → detalles de cierre: una **franja inclinada** bajo el
+  título del hero (junto con una amarilla: dos franjas que recuerdan al logo) y
+  una **marca inclinada** antes del título "Tu temporada".
+- Cada color maneja su propia franja del hero: con uno solo activo se ve una
+  sola; sin ninguno, no hay franjas.
+
+Pendiente de decidir con el usuario: si se queda alguno de los dos acentos, los
+dos o ninguno. Si se aprueban, en la Fase 2 pasan a CSS fijo (sin los
+interruptores ni los modificadores `--yellow`/`--red`).
 
 ## Fase 2 — Llevarlo a producción (pendiente)
 

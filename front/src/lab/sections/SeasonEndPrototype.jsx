@@ -109,6 +109,13 @@ function SeasonEndPage() {
           </span>
           <span className="gp-hero-proto__eyebrow">Temporada {SEASON} finalizada</span>
           <h1 className="gp-hero-proto__title">Bandera a cuadros</h1>
+          {/* Detalle de acentos (solo se ve con algún acento activado, ver
+              .se-proto-frame--red/--yellow en seasonEnd.css): dos franjas
+              inclinadas que recuerdan a las del logo. */}
+          <span className="se-proto-hero__stripes" aria-hidden="true">
+            <span className="se-proto-hero__stripe se-proto-hero__stripe--red"></span>
+            <span className="se-proto-hero__stripe se-proto-hero__stripe--yellow"></span>
+          </span>
           <p className="se-proto-hero__lead">
             <strong>No hay próximas carreras para predecir en este momento.</strong>
             Cuando se publique el <a href="#calendario">calendario</a> de la
@@ -140,7 +147,7 @@ function SeasonEndPage() {
               <Reveal key={a.key} delay={0.1 * (i + 1)} className="se-proto-actions__cell">
                 <motion.a
                   href="#"
-                  className="se-proto-action"
+                  className={`se-proto-action se-proto-action--${a.key}`}
                   whileHover={reduceMotion ? undefined : { y: -3, transition: { duration: 0.2, ease: "easeOut" } }}
                 >
                   <span className="se-proto-action__icon">
@@ -181,6 +188,12 @@ function TodayPage() {
 function SeasonEndPrototype() {
   const [device, setDevice] = useState("desktop");
   const [height, setHeight] = useState(760);
+  // Pedido: "agregar un poco de los otros colores que usamos en distintas
+  // páginas (--color-stat-sprint y --color-next) en algún detalle, para
+  // probarlos". Interruptores independientes, solo sobre la propuesta (el
+  // marco "Hoy" no cambia): apagados los dos queda el diseño aprobado tal cual.
+  const [yellow, setYellow] = useState(true);
+  const [red, setRed] = useState(true);
 
   // Los links del marco (footer real, accesos de las tarjetas, "calendario")
   // no deben navegar: el laboratorio no tiene rutas y BrowserRouter
@@ -220,10 +233,33 @@ function SeasonEndPrototype() {
             </button>
           ))}
         </div>
+        <div className="se-proto-bar__group">
+          <span>Acentos de color:</span>
+          <button
+            type="button"
+            aria-pressed={yellow}
+            className={`se-proto-chip se-proto-chip--yellow ${yellow ? "is-active" : ""}`}
+            onClick={() => setYellow((v) => !v)}
+          >
+            <span className="se-proto-chip__dot"></span>Amarillo (--color-stat-sprint)
+          </button>
+          <button
+            type="button"
+            aria-pressed={red}
+            className={`se-proto-chip se-proto-chip--red ${red ? "is-active" : ""}`}
+            onClick={() => setRed((v) => !v)}
+          >
+            <span className="se-proto-chip__dot"></span>Rojo (--color-next)
+          </button>
+        </div>
       </div>
 
       <p className="se-proto-caption">Propuesta</p>
-      <div className={frameClass} style={{ minHeight: height }} onClickCapture={blockNavigation}>
+      <div
+        className={`${frameClass} ${yellow ? "se-proto-frame--yellow" : ""} ${red ? "se-proto-frame--red" : ""}`}
+        style={{ minHeight: height }}
+        onClickCapture={blockNavigation}
+      >
         <MockNav />
         <SeasonEndPage />
         <Footer />
