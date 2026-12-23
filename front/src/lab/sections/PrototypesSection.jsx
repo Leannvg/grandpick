@@ -1,6 +1,7 @@
 import GpHeroPrototype from "./GpHeroPrototype.jsx";
 import PredictionCardsPrototype from "./PredictionCardsPrototype.jsx";
 import GoogleAuthPrototype from "./GoogleAuthPrototype.jsx";
+import SeasonEndPrototype from "./SeasonEndPrototype.jsx";
 import australiaPhoto from "../assets/australia.jpg";
 import brasilPhoto from "../assets/brasil.jpg";
 import lasVegasPhoto from "../assets/lasvegas.jpg";
@@ -262,6 +263,33 @@ function PrototypesSection() {
           contra el backend).
         </p>
         <PredictionCardsPrototype />
+      </div>
+
+      {/* Sin .lab-specimen a propósito: el marco simulado ya trae su propio
+          borde/recorte, y el wrapper del lab (overflow:hidden) no aporta. */}
+      <div className="lab-block">
+        <h2 className="lab-block-title">Predicciones: sin próximas carreras (fin de temporada)</h2>
+        <p className="lab-prose" style={{ marginBottom: 14 }}>
+          Pedido: "pensar el diseño de la página de predicciones para los
+          momentos donde no hay futuras carreras, por ejemplo cuando termina
+          la temporada... que siga la estética que venimos utilizando".
+          Hoy (marco de abajo) esa pantalla es una cajita suelta sin banner
+          arriba y con el footer flotando a mitad de pantalla, con el
+          degradado del body asomando debajo (<code>.main-content.hero-banner-content</code>{" "}
+          tiene <code>flex-grow: 0</code> en esa ruta y el banner no se
+          renderiza sin carrera). La propuesta: un hero con el mismo
+          degradado que el banner sin foto (sin foto a propósito, así no
+          hace falta buscar la "última carrera del año") y bandera a cuadros
+          de motivo; el aviso explícito; "Tu temporada" con tus números
+          finales y tres accesos de vidrio a lo que ya existe (historial,
+          ranking, tutoriales). Una franja oscura con <code>flex: 1</code>{" "}
+          rellena hasta el footer, que queda siempre abajo. Sin botones en el
+          hero para no duplicar las acciones de las tarjetas. 100% mock (los
+          números salen de <code>getUserWithStats</code> en la
+          implementación real). Detalle y plan de la Fase 2:{" "}
+          <code>rules/features/predicciones-sin-carreras.md</code>.
+        </p>
+        <SeasonEndPrototype />
       </div>
 
       {/* Sin .lab-specimen a propósito (overflow:hidden recortaría el menú

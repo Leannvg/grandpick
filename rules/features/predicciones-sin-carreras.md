@@ -1,0 +1,100 @@
+# Predicciones: pantalla "sin próximas carreras" (fin de temporada)
+
+**Estado**: Fase 1 (prototipo en el laboratorio) **hecha**. Fase 2 (llevarlo a
+`Predictions.jsx`) **pendiente**, a la espera de aprobar el diseño.
+
+## Por qué
+
+Cuando no hay carrera para predecir, `/predictions` queda así: una caja
+`.info-message` ("📭 No hay próximas carreras…") sin banner arriba, con el footer
+flotando a mitad de pantalla y el degradado celeste del `body` asomando debajo.
+
+### Cuándo pasa (y cuándo no)
+
+`findCurrentOrNextRace` (`back/services/races.services.js`) devuelve `null` solo
+si no hay ninguna carrera con `state != "Finalizado"` y
+`date_race >= hoy - 14 días`. Es decir: **fin de temporada** o **calendario del
+año siguiente todavía sin cargar**. No ocurre entre carreras (ahí devuelve la
+siguiente, aunque falten meses).
+
+### Causa raíz de lo "mal ubicado"
+
+1. `GpHeroBanner` (montado en `App.jsx`) hace `if (!race) return null` → sin hero.
+2. `.main-content.hero-banner-content { flex-grow: 0 }` (`globals.css`). Se puso
+   a propósito para que no apareciera un hueco celeste en pre-ventana (ver el
+   comentario ahí), pero con una página corta el `<main>` ya no empuja al
+   footer hacia abajo.
+
+## Fase 1 — Prototipo en el laboratorio (hecha)
+
+- Archivos: `front/src/lab/sections/SeasonEndPrototype.jsx` + `seasonEnd.css`
+  (prefijo `se-proto-`), montado en la pestaña **Prototipos**
+  (`PrototypesSection.jsx`), a continuación de "Predicciones: cards tipo vidrio".
+- Se ve en `npm run dev` → `http://localhost:5173/lab.html` → Prototipos. 100%
+  mock, no entra en `vite build`.
+- Controles del prototipo: **Pantalla** (Escritorio / Celular) y **Alto de la
+  ventana** (760 px / 1400 px). Debajo de la propuesta hay un segundo marco
+  "Hoy, en producción" con el mismo alto, para comparar (reproduce la captura:
+  footer flotando + celeste abajo).
+- Usa el `Footer` y `Reveal` reales, y las clases `gp-hero-proto__eyebrow` /
+  `__title` (de `gpHero.css`).
+- El responsive es con **container queries** sobre el marco (así el toggle
+  Celular y el footer responden al ancho del marco, no al de la ventana). Al
+  portarlo a producción hay que cambiar cada `@container se-proto (max-width: …)`
+  por `@media` con los mismos cortes (767px / 991px).
+
+### Decisiones de diseño (acordadas con el usuario)
+
+- **Contenido**: aviso + "Tu temporada" + 3 accesos. No incluye podio de
+  campeones (duplicaría el de Home/Ranking).
+- **Fondo del hero**: siempre degradado sin foto (mismo fallback que
+  `.gp-hero-banner--fallback`), con bandera a cuadros de motivo (CSS puro,
+  `repeating-conic-gradient`, tenue, máscara radial desde la esquina superior
+  derecha). Así no hace falta buscar la "última carrera del año" ni su
+  `banner_img`.
+- **Hero sin botones**: pedido previo del usuario de no duplicar CTAs/información.
+  Las acciones viven en las tarjetas de abajo.
+- **Alto del hero ~430px** (el banner real es 600px): acá no hay countdown ni
+  selects debajo, y así hero + contenido entran en una pantalla de 1080p.
+- **Franja oscura con `flex: 1`** (`.se-proto-below`): continúa el tono con el
+  que termina el degradado del hero (mismo truco que
+  `.gp-hero-proto__predict-below`: margen negativo + degradado de transición) y
+  rellena hasta el footer a cualquier alto de ventana. Es lo que resuelve el
+  footer flotante y que asome el celeste. Medido en el lab con 1400 px de alto:
+  el footer termina pegado al borde inferior del marco (propuesta) vs. 897px
+  arriba (hoy).
+- **Copy**: el aviso es explícito ("No hay próximas carreras para predecir en
+  este momento.") y el título aporta tono ("Bandera a cuadros"). **No promete
+  ninguna notificación** de "te avisamos cuando arranque la temporada": no está
+  implementada (mismo criterio que el cartel de pre-ventana de `GpHeroBanner`).
+- **Animación** (regla del proyecto: `framer-motion`): entrada del hero (fade +
+  `y`), `Reveal` escalonado en el panel y las tarjetas, `whileHover` con
+  `transition` propia; respeta `useReducedMotion()`.
+
+## Fase 2 — Llevarlo a producción (pendiente)
+
+Solo si se aprueba el diseño:
+
+1. Componente real (ej. `components/SeasonEnd.jsx` + CSS propio) y renderizarlo
+   desde `Predictions.jsx` en la rama `raceChecked && race === null`, en lugar
+   del `.info-message` actual. Sumarlo a [componentes.md](../componentes.md).
+2. Hacer que `<main>` crezca en esta pantalla. Opciones: `:has()`
+   (`.main-content.hero-banner-content:has(.se-page) { flex-grow: 1 }`; soportado
+   en Chrome 105+, Safari 15.4+, Firefox 121+) o pasar una clase desde `App.jsx`.
+   La propia franja oscura con `flex: 1` evita volver a ver el hueco celeste que
+   motivó el `flex-grow: 0`.
+3. Datos reales para "Tu temporada": `ranking.position/total`, `points`,
+   `successes`, `predictions` de `getUserWithStats` (ver
+   [estadisticas-perfil.md](./estadisticas-perfil.md)). `Predictions.jsx` ya
+   pide el perfil (`UsersServices.getUserProfile()`); verificar si ese endpoint
+   trae `stats` o si hace falta otro. El año de la temporada: el de la última
+   carrera finalizada, o el año actual.
+4. Enlaces reales con `<Link>` a `/prediction-history`, `/ranking`, `/how-to-play`
+   (o `/f1-guide`) y `/calendar`.
+5. Documentar en `diseno.md` el patrón "estado vacío con hero" si se aprueba.
+
+### Fuera de alcance (anotado)
+
+- Home también queda sin banner cuando no hay carrera (`GpHeroBanner` devuelve
+  `null`; `NextRaceCTA` en el resto de las páginas). No se tocó; conviene revisarlo
+  aparte con el mismo criterio.
