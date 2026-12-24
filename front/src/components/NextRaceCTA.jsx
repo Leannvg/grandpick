@@ -1,48 +1,33 @@
 import { Link } from "react-router-dom";
-import { useNextRace, useSeasonPhase } from "../hooks/useNextRace";
+import { useNextRace, useSeasonStatus } from "../hooks/useNextRace";
 import { formatRaceDate, getFlagEmoji } from "../utils/helpers";
-import { getImageUrl } from "../utils/cloudinary";
 
 // Mismo criterio que GpHeroBanner.jsx — ver ese archivo para el porqué.
 const PHASE_ICON = {
-    pre: "bi-flag-fill",
     post: "bi-trophy-fill",
-    vacaciones: "bi-sun-fill",
+    pre: "bi-flag-fill",
 };
 const PHASE_TITLE = {
-    pre: "Pre-temporada",
     post: "Temporada finalizada",
-    vacaciones: "De vacaciones",
+    pre: "Preparando la próxima temporada",
 };
 
 function NextRaceCTA() {
     const { race, countryName, timeLeft, status } = useNextRace();
-    const seasonPhase = useSeasonPhase(!race);
+    const seasonStatus = useSeasonStatus(!race);
 
     if (!race) {
-        if (seasonPhase.phase === "none") return null;
+        if (seasonStatus.phase === "none") return null;
 
-        // Pedido: "agregar lo de subir imagen por fase" — mismo criterio
-        // que GpHeroBanner.jsx: con imagen cargada, de fondo (con su
-        // propio overlay para que el texto siga siendo legible).
         return (
-            <section className={`nr-cta nr-cta--phase ${seasonPhase.image ? "nr-cta--phase-photo" : ""}`}>
-                {seasonPhase.image && (
-                    <>
-                        <img
-                            className="nr-cta__phase-bg"
-                            src={getImageUrl(seasonPhase.image, 1600, "empty", "auto:best")}
-                            alt=""
-                        />
-                        <div className="nr-cta__phase-overlay"></div>
-                    </>
-                )}
+            <section className="nr-cta nr-cta--phase">
+                <div className="nr-cta__phase-flag" aria-hidden="true"></div>
                 <div className="nr-cta__container container">
-                    <i className={`bi ${PHASE_ICON[seasonPhase.phase] || "bi-cone-striped"} nr-cta__phase-icon`}></i>
+                    <i className={`bi ${PHASE_ICON[seasonStatus.phase] || "bi-cone-striped"} nr-cta__phase-icon`}></i>
                     <div className="nr-cta__phase-text">
-                        <span className="nr-cta__phase-title">{PHASE_TITLE[seasonPhase.phase] || "Estamos preparando todo"}</span>
-                        {seasonPhase.message && (
-                            <span className="nr-cta__phase-message">{seasonPhase.message}</span>
+                        <span className="nr-cta__phase-title">{PHASE_TITLE[seasonStatus.phase] || "Estamos preparando todo"}</span>
+                        {seasonStatus.message && (
+                            <span className="nr-cta__phase-message">{seasonStatus.message}</span>
                         )}
                     </div>
                 </div>

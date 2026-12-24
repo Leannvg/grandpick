@@ -49,18 +49,46 @@
 }
 
 /* Pedido: "la home y predicciones quedan sin banner cuando no hay
-   próxima carrera" — fallback para las fases de temporada (pre/post/
-   vacaciones, elegidas a mano desde el panel admin, ver
-   GpHeroBanner.jsx/useSeasonPhase). Mismo .gp-hero-banner--fallback de
-   arriba (sin foto de circuito), solo título + ícono + mensaje, sin
-   countdown/horarios/CTA de predecir. */
+   próxima carrera" — fallback automático (fin de temporada / próxima
+   temporada en camino, ver GpHeroBanner.jsx/useSeasonStatus,
+   100% según fechas reales del calendario). Mismo
+   .gp-hero-banner--fallback de arriba (degradado, sin foto nunca:
+   diseño aprobado en el laboratorio, ver
+   front/src/lab/sections/SeasonEndPrototype.jsx/seasonEnd.css), solo
+   título + ícono + mensaje, sin countdown/horarios/CTA de predecir. */
 .gp-hero-banner__hero--phase {
   min-height: 420px;
 }
 
-.gp-hero-banner__phase-icon {
-  font-size: 2.5rem;
-  opacity: 0.9;
+/* Bandera a cuadros: textura CSS pura (sin imagen), tenue, que se
+   desvanece desde la esquina superior derecha — mismo truco que
+   .se-proto-hero__flag del prototipo del laboratorio. */
+.gp-hero-banner__phase-flag {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: repeating-conic-gradient(rgba(255, 255, 255, .9) 0 25%, transparent 0 50%) 0 0 / 56px 56px;
+  opacity: .12;
+  -webkit-mask-image: radial-gradient(ellipse at 100% 0%, #000 0%, transparent 62%);
+  mask-image: radial-gradient(ellipse at 100% 0%, #000 0%, transparent 62%);
+  pointer-events: none;
+}
+
+/* Chip de vidrio — misma receta que .se-proto-hero__badge del prototipo. */
+.gp-hero-banner__phase-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  font-size: 1.8rem;
+  color: var(--color-login, #7AB3DE);
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .gp-hero-banner__phase-message {

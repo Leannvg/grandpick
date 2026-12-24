@@ -225,12 +225,26 @@ export async function findNextRace() {
 
 
 
+// Última carrera ya jugada (Finalizado, date_race <= ahora) — se usa para
+// saber en qué año terminó la temporada más reciente, tanto para el gate
+// de pre-temporada de abajo como para getSeasonStatus().
+async function findLastPlayedRace(db) {
+    const result = await db.collection("Races").aggregate([
+        { $match: { date_race: { $lte: new Date() }, state: "Finalizado" } },
+        { $sort: { date_race: -1 } },
+        { $limit: 1 }
+    ]).toArray();
+
+    return result[0] || null;
+}
+
+const PRE_SEASON_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
 export async function findCurrentOrNextRace() {
     try {
         const db = await connectDB();
 
         const now = new Date();
-        const duration = 1.5 * 60 * 60 * 1000;
 
         const races = await db.collection("Races").aggregate([
             {
@@ -261,9 +275,71 @@ export async function findCurrentOrNextRace() {
             { $limit: 1 }
         ]).toArray();
 
-        return races[0] || null;
+        const candidate = races[0] || null;
+        if (!candidate) return null;
+
+        // Pedido: "que aparezca el banner de la primera carrera de la
+        // próxima temporada 2 semanas antes de empezar". Si la candidata
+        // es de un año posterior al de la última carrera jugada (cruce de
+        // temporada) y todavía faltan más de 14 días, no se muestra
+        // todavía — se prioriza el banner automático de fin/espera de
+        // temporada (getSeasonStatus) hasta entonces. Un hueco DENTRO de
+        // la misma temporada (ej. receso de verano) sigue mostrando la
+        // carrera sin importar cuánto falte, como siempre (lastPlayedYear
+        // === candidateYear acá abajo).
+        const lastPlayed = await findLastPlayedRace(db);
+        const lastPlayedYear = lastPlayed ? new Date(lastPlayed.date_race).getFullYear() : null;
+        const candidateYear = new Date(candidate.date_race).getFullYear();
+        const isSeasonCrossing = lastPlayedYear !== null && candidateYear > lastPlayedYear;
+
+        if (isSeasonCrossing) {
+            const msUntil = new Date(candidate.date_race).getTime() - now.getTime();
+            if (msUntil > PRE_SEASON_WINDOW_MS) return null;
+        }
+
+        return candidate;
     } catch (err) {
         console.error("Error en findCurrentOrNextRace:", err);
+        throw err;
+    }
+}
+
+// Pública (ver races.api.controllers.js): qué banner automático mostrar
+// cuando findCurrentOrNextRace() no tiene nada para mostrar — reemplaza al
+// viejo sistema de fases elegidas a mano desde un panel admin (ver
+// rules/features/banner-fase-de-temporada.md). 100% derivado de fechas
+// reales del calendario, sin ningún dato configurable:
+// - "post" (temporada finalizada): desde que termina la última carrera del
+//   año hasta el 31/12 de ese mismo año.
+// - "pre" (próxima temporada en camino): desde el 1/1 del año siguiente,
+//   mientras no haya una carrera dentro de los próximos 14 días (ver el
+//   gate de arriba — en cuanto entra en esa ventana, findCurrentOrNextRace
+//   ya devuelve la carrera real y este fallback deja de pedirse).
+export async function getSeasonStatus() {
+    try {
+        const db = await connectDB();
+        const lastPlayed = await findLastPlayedRace(db);
+
+        if (!lastPlayed) {
+            return { phase: "none", message: "" };
+        }
+
+        const lastPlayedYear = new Date(lastPlayed.date_race).getFullYear();
+        const currentYear = new Date().getFullYear();
+
+        if (currentYear > lastPlayedYear) {
+            return {
+                phase: "pre",
+                message: "La próxima temporada está en camino. ¡Prepará tus predicciones!",
+            };
+        }
+
+        return {
+            phase: "post",
+            message: "La temporada terminó. ¡Gracias por participar, nos vemos pronto!",
+        };
+    } catch (err) {
+        console.error("Error en getSeasonStatus:", err);
         throw err;
     }
 }

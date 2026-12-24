@@ -16,6 +16,10 @@ async function findCurrentOrNext(){
     return apiFetch("/api/races/current-or-next");
 }
 
+async function getSeasonStatus(){
+    return apiFetch("/api/races/season-status");
+}
+
 async function findByCircuitAndYear(circuitId, year){
     return apiFetch(`/api/races/circuit/${circuitId}/year/${year}`);
 }
@@ -49,6 +53,7 @@ export default {
     findByCircuitAndYear,
     findById,
     findCurrentOrNext,
+    getSeasonStatus,
     createRace,
     create: createRace,
     updateRace,

@@ -11,6 +11,9 @@ router.route('/api/races/current-or-next')
 router.route('/api/races/next')
     .get(racesApiControllers.findNext);
 
+router.route('/api/races/season-status')
+    .get(racesApiControllers.getSeasonStatus);
+
 router.route('/api/races')
     .get(racesApiControllers.findAll)
     .post(

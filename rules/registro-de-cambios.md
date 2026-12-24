@@ -2,6 +2,39 @@
 
 Orden cronológico inverso (lo más nuevo arriba).
 
+## 2026-12-24 · Banner de fin/inicio de temporada: reemplazo total por lógica automática
+
+- Pedido: "sacar 100% el panel de fase de temporada... solamente que se ponga
+  un banner de finalización de temporada cuando la última carrera del año
+  termine y que aparezca el banner de la primera carrera de la próxima
+  temporada 2 semanas antes de empezar, automático según fecha actual".
+  Reemplaza por completo el panel admin de 3 fases (`SeasonPhaseTab.jsx`,
+  `pre`/`post`/`vacaciones` elegidas a mano) de los cambios anteriores.
+- Backend: `back/services/races.services.js` suma `getSeasonStatus()`
+  (`GET /api/races/season-status`, público) — `"post"` (temporada finalizada)
+  si estamos en el mismo año que la última carrera jugada, `"pre"` (próxima
+  temporada en camino) si ya cruzamos al año siguiente, `"none"` si no hay
+  historial. `findCurrentOrNextRace()` suma un gate: si la próxima carrera
+  cargada cruza de año respecto a la última jugada y faltan más de 14 días,
+  devuelve `null` (prioriza el fallback automático) en vez de mostrar ya el
+  banner real — así "la primera carrera de la próxima temporada" solo
+  aparece con su banner real 2 semanas antes de arrancar, aunque el
+  calendario ya esté cargado con anticipación.
+- Se eliminó la fase "vacaciones" (pedido explícito: solo 2 estados).
+- Se eliminó TODO el sistema anterior: `SeasonPhaseTab.jsx` + su tab en
+  `Dashboard.jsx`, los endpoints `/api/settings/season-phase*` (controller +
+  rutas), y las funciones correspondientes de `settings.services.js`
+  (`getSeasonPhase`, `getSeasonPhasesConfig`, `setSeasonPhaseConfig`,
+  `clearSeasonPhaseConfig`, `getSeasonPhaseImages`, `setSeasonPhaseImage`).
+  Ya no hay imagen configurable por fase — diseño fijo (degradado + textura
+  de bandera a cuadros, el mismo aprobado en el prototipo de Julieta).
+- Base de datos: se borró el documento `Settings` (`key: "seasonPhase"`) con
+  un script de limpieza única (`back/scripts/remove-season-phase-settings.js`,
+  idempotente) — era un doc huérfano del esquema viejo (agenda `schedule`
+  con una entrada de prueba, sin imágenes).
+- Ver `rules/features/banner-fase-de-temporada.md` (reescrito) para el
+  detalle completo y lo verificado.
+
 ## 2026-12-23 · Prototipo de Predicciones sin carreras: acentos de color opcionales
 
 - Pedido: el usuario aprobó el diseño (banner sin foto + textura de bandera a

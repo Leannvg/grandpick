@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useNextRace, useSeasonPhase } from "../hooks/useNextRace";
+import { useNextRace, useSeasonStatus } from "../hooks/useNextRace";
 import { useModalPhase } from "../hooks/useModalPhase";
 import { useEscapeKey } from "../hooks/useEscapeKey";
 import racesServices from "../services/races.services";
@@ -22,18 +22,16 @@ const SESSION_LABEL = {
 };
 
 // Pedido: "la home y predicciones quedan sin banner cuando no hay
-// próxima carrera" — fallback para las 3 fases elegibles a mano desde
-// el panel admin (ver useSeasonPhase, settings.services.js). Sin ícono
-// ni título para "none": ese caso sigue devolviendo null, como antes.
+// próxima carrera" — fallback automático según el calendario real (ver
+// useSeasonStatus, races.services.js: getSeasonStatus). Sin ícono ni
+// título para "none": ese caso sigue devolviendo null, como antes.
 const PHASE_ICON = {
-  pre: "bi-flag-fill",
   post: "bi-trophy-fill",
-  vacaciones: "bi-sun-fill",
+  pre: "bi-flag-fill",
 };
 const PHASE_TITLE = {
-  pre: "Pre-temporada",
   post: "Temporada finalizada",
-  vacaciones: "De vacaciones",
+  pre: "Preparando la próxima temporada",
 };
 
 /**
@@ -57,7 +55,7 @@ const PHASE_TITLE = {
  */
 function GpHeroBanner({ variant = "home", userId = null }) {
   const { race, countryName, timeLeft, status } = useNextRace();
-  const seasonPhase = useSeasonPhase(!race);
+  const seasonStatus = useSeasonStatus(!race);
   const [sessions, setSessions] = useState([]);
   const [practices, setPractices] = useState([]);
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -170,30 +168,21 @@ function GpHeroBanner({ variant = "home", userId = null }) {
   };
 
   if (!race) {
-    if (seasonPhase.phase === "none") return null;
-
-    // Pedido: "agregar lo de subir imagen por fase" — misma lógica que
-    // la foto de circuito (withPhoto más abajo): con imagen cargada se
-    // usa de fondo real; sin ella, el degradado de siempre.
-    const phaseHasPhoto = !!seasonPhase.image;
+    if (seasonStatus.phase === "none") return null;
 
     return (
       <div className="gp-hero-banner">
-        <div className={`gp-hero-banner__hero gp-hero-banner__hero--phase ${phaseHasPhoto ? "" : "gp-hero-banner--fallback"}`}>
-          <div className="gp-hero-banner__bg">
-            {phaseHasPhoto && (
-              <img
-                src={getImageUrl(seasonPhase.image, isMobile ? 900 : 2200, "empty", "auto:best")}
-                alt=""
-              />
-            )}
-          </div>
+        <div className="gp-hero-banner__hero gp-hero-banner__hero--phase gp-hero-banner--fallback">
+          <div className="gp-hero-banner__bg"></div>
+          <div className="gp-hero-banner__phase-flag" aria-hidden="true"></div>
           <div className="gp-hero-banner__overlay"></div>
           <div className="gp-hero-banner__content">
-            <i className={`bi ${PHASE_ICON[seasonPhase.phase] || "bi-cone-striped"} gp-hero-banner__phase-icon`}></i>
-            <h2 className="gp-hero-banner__title">{PHASE_TITLE[seasonPhase.phase] || "Estamos preparando todo"}</h2>
-            {seasonPhase.message && (
-              <p className="gp-hero-banner__phase-message">{seasonPhase.message}</p>
+            <span className="gp-hero-banner__phase-badge">
+              <i className={`bi ${PHASE_ICON[seasonStatus.phase] || "bi-cone-striped"}`}></i>
+            </span>
+            <h2 className="gp-hero-banner__title">{PHASE_TITLE[seasonStatus.phase] || "Estamos preparando todo"}</h2>
+            {seasonStatus.message && (
+              <p className="gp-hero-banner__phase-message">{seasonStatus.message}</p>
             )}
           </div>
         </div>

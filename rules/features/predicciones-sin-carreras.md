@@ -27,25 +27,29 @@ siguiente, aunque falten meses).
    Con fase `none` (nada vigente) sigue sin renderizar nada. El prototipo y las
    capturas de esta feature se hicieron contra ese caso (sin fase), antes de
    enterarme de ese cambio — ver "Integración con el banner de fase" abajo.
+   **Actualización (2026-12-24)**: ese panel admin se eliminó por completo —
+   `GpHeroBanner` ahora muestra un fallback 100% automático (fin de temporada /
+   próxima en camino, según fechas reales de `Races`, sin imagen configurable)
+   en vez de una fase elegida a mano. El conflicto de diseño de abajo queda
+   resuelto solo: ya no hay "fase elegida por un admin" con la que competir.
 2. `.main-content.hero-banner-content { flex-grow: 0 }` (`globals.css`). Se puso
    a propósito para que no apareciera un hueco celeste en pre-ventana (ver el
    comentario ahí), pero con una página corta el `<main>` ya no empuja al
    footer hacia abajo. **Sigue igual en `main`**: aun con el banner de fase
    arriba, `Predictions.jsx` muestra debajo el `.info-message` y el footer flota.
 
-### Integración con el banner de fase (decisión pendiente)
+### Integración con el banner de fase (RESUELTO 2026-12-24 — ya no hay conflicto)
 
-El hero del prototipo y el banner de fase de Leandro cumplen el mismo rol, así
-que no pueden convivir tal cual (se duplicaría el mensaje). Propuesta a
-confirmar con el usuario/Leandro antes de la Fase 2:
-
-- **Con fase vigente**: el banner de arriba es el de fase (no se toca) y el
-  componente nuevo aporta solo lo de abajo: franja oscura `flex: 1` + "Tu
-  temporada" + los 3 accesos, en lugar del `.info-message`.
-- **Sin fase (`none`)**: el hero propio del prototipo (degradado + bandera a
-  cuadros + aviso) actúa de fallback, para que nunca quede la pantalla vacía.
-- Alternativa más simple: usar siempre el hero propio y dejar que el banner de
-  fase se oculte en `/predictions`.
+El panel admin de fases (pre/post/vacaciones) que motivaba esta sección se
+eliminó por completo (ver la actualización arriba y
+[banner-fase-de-temporada.md](./banner-fase-de-temporada.md)). `GpHeroBanner`
+ahora muestra un fallback automático (fin de temporada / próxima en camino)
+cuando no hay carrera, con el mismo lenguaje visual que este prototipo
+(degradado + textura de bandera a cuadros, sin foto). Para la Fase 2 de este
+prototipo, la opción más simple sigue en pie y ya no compite con nada: el
+banner de arriba (`GpHeroBanner`, con su fallback automático) no se toca, y el
+componente nuevo aporta solo lo de abajo en `/predictions` — franja oscura
+`flex: 1` + "Tu temporada" + los 3 accesos, en lugar del `.info-message`.
 
 ## Fase 1 — Prototipo en el laboratorio (hecha)
 

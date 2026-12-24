@@ -49,6 +49,18 @@ export async function findCurrentOrNext(req, res) {
     }
 }
 
+// Pública: qué banner automático mostrar en Home/Predicciones cuando no
+// hay carrera actual ni próxima (ver getSeasonStatus en races.services.js).
+export async function getSeasonStatus(req, res) {
+    try {
+        const status = await racesServices.getSeasonStatus();
+        res.status(200).json(status);
+    } catch (error) {
+        console.error("Error en getSeasonStatus:", error);
+        res.status(500).json({ error: error.message });
+    }
+}
+
 export async function findById(req, res) {
     try {
         const raceId = req.params.raceId;

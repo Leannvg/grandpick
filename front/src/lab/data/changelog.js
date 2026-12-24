@@ -9,6 +9,12 @@
 // corta: fecha, título, 2-3 líneas de qué cambió y por qué.
 export const DESIGN_CHANGELOG = [
   {
+    date: "2026-12-24",
+    title: "Banner de fin/inicio de temporada: ahora automático, sin panel admin",
+    summary:
+      "Se sacó el panel admin de 3 fases (pre/post/vacaciones con fechas e imagen a mano) de GpHeroBanner/NextRaceCTA. Ahora son solo 2 estados, 100% según el calendario real: \"Temporada finalizada\" y \"Preparando la próxima temporada\", con el mismo degradado + textura de bandera a cuadros del prototipo de Julieta (sin foto, diseño fijo).",
+  },
+  {
     date: "2026-12-23",
     title: "Predicciones sin carreras: acentos amarillo y rojo (en prueba)",
     summary:
